@@ -1,0 +1,396 @@
+{
+  "id": "en-b1-02",
+  "language": "en",
+  "level": "B1",
+  "unit": 2,
+  "title": "First Day on Site",
+  "titleEs": "Primer día en la obra",
+  "goalEs": "Hablar de tu experiencia en tu primer día en una obra con present perfect (ever, never, just, yet, already, for y since), hacer preguntas bien formadas y usar el trato adecuado con el superintendente y la coordinadora de seguridad.",
+  "characters": [
+    {
+      "id": "frank",
+      "name": "Frank Morales",
+      "roleEs": "Superintendente de obra (directo, pero justo)",
+      "lang": "en-US",
+      "pitch": 0.85,
+      "rate": 1.0
+    },
+    {
+      "id": "nadia",
+      "name": "Nadia Brooks",
+      "roleEs": "Coordinadora de seguridad (amable y estricta)",
+      "lang": "en-US",
+      "pitch": 1.1,
+      "rate": 1.0
+    }
+  ],
+  "keyPoints": [
+    {
+      "en": "Have you ever worked on a site this big?",
+      "es": "Present perfect para experiencias de vida sin fecha: have + participio. «Ever» en preguntas, «never» en negativas."
+    },
+    {
+      "en": "I've never been on a twelve-story site.",
+      "es": "En México decimos «nunca trabajé» (pretérito), pero en inglés la experiencia sin fecha va en present perfect: «I've never worked»."
+    },
+    {
+      "en": "I did it yesterday.",
+      "es": "Con un momento terminado (yesterday, last week, in 2024) se usa pasado simple, nunca present perfect."
+    },
+    {
+      "en": "I've just signed in. / Not yet. / I've already…",
+      "es": "«just» = acabo de, va entre have y el participio. «yet» = todavía (al final, en preguntas y negativas). «already» = ya."
+    },
+    {
+      "en": "for three years / since 2023",
+      "es": "«for» + duración, «since» + punto de inicio. «Desde hace tres años» se dice «for three years»."
+    },
+    {
+      "en": "Has the architect sent Revision C?",
+      "es": "En preguntas, el auxiliar (has/have) va antes del sujeto. En español basta la entonación; en inglés no."
+    },
+    {
+      "en": "I'll call you as soon as I've checked it.",
+      "es": "Después de as soon as, when u once no se usa will. Donde el español pone subjuntivo («en cuanto lo haya revisado»), el inglés usa presente o present perfect."
+    },
+    {
+      "en": "safety ≠ security / at height",
+      "es": "Falso amigo: equipo de seguridad = safety equipment; «security» es vigilancia. «Trabajar en altura» = work at height."
+    }
+  ],
+  "vocabulary": [
+    {
+      "en": "Welcome aboard.",
+      "es": "Te damos la bienvenida al equipo (saludo a alguien nuevo)."
+    },
+    {
+      "en": "safety induction",
+      "es": "inducción de seguridad"
+    },
+    {
+      "en": "to sign in",
+      "es": "registrarse (en la entrada)"
+    },
+    {
+      "en": "hard hat",
+      "es": "casco"
+    },
+    {
+      "en": "steel-toe boots",
+      "es": "botas con casquillo"
+    },
+    {
+      "en": "spare",
+      "es": "de repuesto"
+    },
+    {
+      "en": "to work at height",
+      "es": "trabajar en altura"
+    },
+    {
+      "en": "scaffolding",
+      "es": "andamio(s)"
+    },
+    {
+      "en": "boom lift",
+      "es": "plataforma elevadora de brazo"
+    },
+    {
+      "en": "drywall crew",
+      "es": "cuadrilla de tablaroca"
+    },
+    {
+      "en": "ceiling layout",
+      "es": "trazo del plafón"
+    },
+    {
+      "en": "drawings",
+      "es": "planos"
+    },
+    {
+      "en": "revision",
+      "es": "revisión (versión de un plano)"
+    }
+  ],
+  "start": "n1",
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "line",
+      "speaker": "frank",
+      "text": "Morning! You must be {nombre}, our new site engineer. Welcome aboard. Have you ever worked on a site this big?",
+      "es": "¡Buenos días! Tú debes ser {nombre}, la nueva incorporación de ingeniería de obra. Te damos la bienvenida. ¿Alguna vez has trabajado en una obra así de grande?",
+      "next": "c1"
+    },
+    {
+      "id": "c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Not this big, no. I've worked on two smaller projects, but I've never been on a twelve-story site before.",
+          "es": "No tan grande, no. He trabajado en dos proyectos más chicos, pero nunca he estado en una obra de doce pisos.",
+          "result": "correcto",
+          "next": "n2",
+          "accept": [
+            "Not this big. I've worked on two smaller projects, but I've never been on a twelve-story site."
+          ],
+          "explanation": "Correcto: experiencia de vida sin fecha con present perfect (I've worked, I've never been). Además respondes con un dato concreto, sin exagerar."
+        },
+        {
+          "text": "No, I never worked on a site this big.",
+          "es": "No, nunca trabajé en una obra así de grande.",
+          "result": "error",
+          "errorType": "gramatica",
+          "explanation": "En México decimos «nunca trabajé», pero en inglés una experiencia de vida sin fecha va en present perfect: «I've never worked on a site this big». El pasado simple necesita un momento concreto (last year, in 2024)."
+        },
+        {
+          "text": "Yes, I have experience of two years in sites.",
+          "es": "Sí, tengo experiencia de dos años en obras.",
+          "result": "error",
+          "errorType": "natural",
+          "explanation": "Es calco de «tengo experiencia de dos años». En inglés se dice «I have two years of experience on construction sites», y en obra se trabaja «on site», no «in site»."
+        },
+        {
+          "text": "Big site, small problem. I've seen it all, man.",
+          "es": "Obra grande, problema chico. Ya lo he visto todo, compa.",
+          "result": "error",
+          "errorType": "trato",
+          "explanation": "En tu primer día y con tu jefe, «man» suena demasiado informal y «I've seen it all» suena presuntuoso. Mejor da un dato concreto de tu experiencia."
+        }
+      ]
+    },
+    {
+      "id": "n2",
+      "type": "line",
+      "speaker": "frank",
+      "text": "That's fine. Everybody starts somewhere. Have you done the safety induction yet?",
+      "es": "Está bien. Todos empezamos en algún lado. ¿Ya hiciste la inducción de seguridad?",
+      "next": "c2"
+    },
+    {
+      "id": "c2",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Not yet. I've just signed in at the gate. When is it?",
+          "es": "Todavía no. Acabo de registrarme en la entrada. ¿A qué hora es?",
+          "result": "correcto",
+          "next": "n3",
+          "explanation": "Correcto: «not yet» para lo que todavía no pasa y «I've just signed in» para algo que acaba de pasar."
+        },
+        {
+          "text": "Not yet. I just have signed in at the gate.",
+          "es": "Todavía no. Acabo de registrarme en la entrada.",
+          "result": "error",
+          "errorType": "gramatica",
+          "explanation": "«Just» va entre el auxiliar y el participio: «I've just signed in». Como en español se dice «acabo de», es fácil ponerlo antes de «have»."
+        },
+        {
+          "text": "Yes, I've already finished my first week here.",
+          "es": "Sí, ya terminé mi primera semana aquí.",
+          "result": "error",
+          "errorType": "significado",
+          "explanation": "La gramática está bien, pero no tiene sentido: es tu primer día en la obra."
+        },
+        {
+          "text": "I don't need it. I've already worn a hard hat lots of times.",
+          "es": "No la necesito. Ya he usado casco muchísimas veces.",
+          "result": "rama",
+          "next": "n2b",
+          "explanation": "La gramática es correcta, pero la inducción es obligatoria para todos. Decir que no la necesitas da muy mala impresión."
+        }
+      ]
+    },
+    {
+      "id": "n2b",
+      "type": "line",
+      "speaker": "frank",
+      "text": "Everybody does the induction, {nombre}. No exceptions, not even me.",
+      "es": "Todos hacen la inducción, {nombre}. Sin excepciones, ni siquiera yo.",
+      "next": "c2"
+    },
+    {
+      "id": "n3",
+      "type": "line",
+      "speaker": "nadia",
+      "text": "Hi, {nombre}! I'm Nadia, the safety coordinator. Before you go up, I need to check a few things. Have you brought your own hard hat and boots?",
+      "es": "¡Hola, {nombre}! Soy Nadia, la coordinadora de seguridad. Antes de que subas, tengo que revisar algunas cosas. ¿Trajiste tu propio casco y tus botas?",
+      "next": "c3"
+    },
+    {
+      "id": "c3",
+      "type": "choice",
+      "options": [
+        {
+          "text": "I've brought my steel-toe boots, but I haven't bought a hard hat yet. Is there a spare one I could borrow?",
+          "es": "Traje mis botas con casquillo, pero todavía no compro casco. ¿Hay uno de repuesto que me puedan prestar?",
+          "result": "correcto",
+          "next": "n4",
+          "explanation": "Correcto: participios bien formados (brought, bought) y una petición cortés con «Is there… I could borrow?»."
+        },
+        {
+          "text": "I have bring my boots, but I don't have buy a hard hat yet.",
+          "es": "Traje mis botas, pero todavía no compro casco.",
+          "result": "error",
+          "errorType": "gramatica",
+          "explanation": "Después de «have» va el participio: bring → brought, buy → bought. Y la negativa es «I haven't bought», no «I don't have buy»."
+        },
+        {
+          "text": "I brought my security boots, but not the helmet.",
+          "es": "Traje mis botas de seguridad, pero no el casco.",
+          "result": "error",
+          "errorType": "natural",
+          "explanation": "Falso amigo: «botas de seguridad» son «safety boots» o «steel-toe boots». «Security» es vigilancia, como un guardia. En obra se dice «hard hat» más que «helmet»."
+        },
+        {
+          "text": "A hard hat? Nah, I'll just be careful.",
+          "es": "¿Casco? Nah, nomás voy a tener cuidado.",
+          "result": "error",
+          "errorType": "trato",
+          "explanation": "Con la coordinadora de seguridad no se bromea sobre el equipo de protección: suena irresponsable y te pueden negar el acceso."
+        }
+      ]
+    },
+    {
+      "id": "n4",
+      "type": "line",
+      "speaker": "nadia",
+      "text": "No problem, we keep spares in the site office. One more thing: have you ever worked at height, on scaffolding or a boom lift?",
+      "es": "No hay problema, tenemos de repuesto en la oficina de obra. Una cosa más: ¿alguna vez has trabajado en altura, en andamios o en una plataforma de brazo?",
+      "next": "c4"
+    },
+    {
+      "id": "c4",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Yes, I've worked on scaffolding a few times, but I've never operated a boom lift.",
+          "es": "Sí, he trabajado en andamios algunas veces, pero nunca he operado una plataforma de brazo.",
+          "result": "correcto",
+          "next": "n5",
+          "explanation": "Correcto: distingues lo que sí has hecho de lo que no, con present perfect. Es justo lo que necesita saber seguridad."
+        },
+        {
+          "text": "Yes, I've worked on scaffolding since three years.",
+          "es": "Sí, he trabajado en andamios desde hace tres años.",
+          "result": "error",
+          "errorType": "gramatica",
+          "explanation": "«Desde hace tres años» se dice «for three years», porque es una duración. «Since» va con un punto de inicio: «since 2023»."
+        },
+        {
+          "text": "Yes, I have worked in height before.",
+          "es": "Sí, ya he trabajado en altura.",
+          "result": "error",
+          "errorType": "natural",
+          "explanation": "Calco de «en altura». En inglés se dice «at height»: «I've worked at height before»."
+        },
+        {
+          "text": "Sure, I've done everything.",
+          "es": "Claro, he hecho de todo.",
+          "result": "rama",
+          "next": "n4b",
+          "explanation": "Es correcta, pero no da información. En seguridad, «everything» preocupa más de lo que tranquiliza."
+        }
+      ]
+    },
+    {
+      "id": "n4b",
+      "type": "line",
+      "speaker": "nadia",
+      "text": "'Everything' is a big word on a construction site, {nombre}. What exactly have you done?",
+      "es": "«De todo» es mucho decir en una obra, {nombre}. ¿Qué has hecho exactamente?",
+      "next": "c4"
+    },
+    {
+      "id": "n5",
+      "type": "line",
+      "speaker": "frank",
+      "text": "Good. Now, your first task. The drywall crew on level four says the ceiling layout doesn't match the drawings. Have you seen the latest revision?",
+      "es": "Bien. Ahora, tu primera tarea. La cuadrilla de tablaroca del piso cuatro dice que el trazo del plafón no coincide con los planos. ¿Ya viste la última revisión?",
+      "next": "c5"
+    },
+    {
+      "id": "c5",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Not yet. Has the architect sent Revision C, or are we still working from Revision B?",
+          "es": "Todavía no. ¿El arquitecto ya mandó la revisión C, o seguimos trabajando con la revisión B?",
+          "result": "correcto",
+          "next": "n6",
+          "explanation": "Correcto: pregunta en present perfect con el auxiliar antes del sujeto (Has the architect sent…?). Y es la pregunta clave para resolver el problema."
+        },
+        {
+          "text": "Not yet. The architect has sent Revision C?",
+          "es": "Todavía no. ¿El arquitecto ya mandó la revisión C?",
+          "result": "error",
+          "errorType": "gramatica",
+          "explanation": "En español basta con subir la entonación, pero en inglés la pregunta necesita el auxiliar antes del sujeto: «Has the architect sent Revision C?»."
+        },
+        {
+          "text": "Yes, and the drawings match the layout perfectly.",
+          "es": "Sí, y los planos coinciden perfecto con el trazo.",
+          "result": "error",
+          "errorType": "significado",
+          "explanation": "Contradice el problema: la cuadrilla acaba de reportar que no coinciden. Primero hay que revisar."
+        },
+        {
+          "text": "That's not my problem. I've just arrived.",
+          "es": "Ese no es mi problema. Acabo de llegar.",
+          "result": "error",
+          "errorType": "trato",
+          "explanation": "Es tu primera tarea. Rechazarla con tu jefe es la peor forma de empezar, aunque la gramática sea correcta."
+        }
+      ]
+    },
+    {
+      "id": "n6",
+      "type": "line",
+      "speaker": "frank",
+      "text": "Good question. Revision C came in this morning, but I haven't forwarded it to the crew yet. Can you take it up and check it with them?",
+      "es": "Buena pregunta. La revisión C llegó esta mañana, pero todavía no se la he reenviado a la cuadrilla. ¿Puedes subirla y revisarla con ellos?",
+      "next": "c6"
+    },
+    {
+      "id": "c6",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Sure. I'll take Revision C up to level four now and call you as soon as I've checked it with the crew.",
+          "es": "Claro. Subo la revisión C al piso cuatro ahorita y te llamo en cuanto la haya revisado con la cuadrilla.",
+          "result": "correcto",
+          "next": "end",
+          "accept": [
+            "Sure. I'll take Revision C up to level four and call you as soon as I've checked it with the crew."
+          ],
+          "explanation": "Correcto: después de «as soon as» va present perfect, no will. Además das un siguiente paso claro."
+        },
+        {
+          "text": "Sure. I'll call you as soon as I will check it with the crew.",
+          "es": "Claro. Te llamo en cuanto lo revise con la cuadrilla.",
+          "result": "error",
+          "errorType": "gramatica",
+          "explanation": "Después de «as soon as» no se usa will. Donde el español pone subjuntivo («en cuanto lo revise»), el inglés usa presente o present perfect: «as soon as I've checked it»."
+        },
+        {
+          "text": "Sure, I'll go up and check it. I'm at your orders.",
+          "es": "Claro, subo y lo reviso. Estoy a sus órdenes.",
+          "result": "error",
+          "errorType": "natural",
+          "explanation": "Calco de «estoy a sus órdenes». En inglés suena muy raro. Mejor: «Let me know if you need anything else»."
+        },
+        {
+          "text": "Can't the crew read the drawings themselves?",
+          "es": "¿Que no puede la cuadrilla leer los planos solita?",
+          "result": "error",
+          "errorType": "trato",
+          "explanation": "Suena a queja y a desprecio por la cuadrilla. En obra, coordinar con ellos es justamente tu trabajo."
+        }
+      ]
+    },
+    {
+      "id": "end",
+      "type": "end"
+    }
+  ]
+}

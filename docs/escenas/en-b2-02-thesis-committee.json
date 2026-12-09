@@ -1,0 +1,392 @@
+{
+  "id": "en-b2-02",
+  "language": "en",
+  "level": "B2",
+  "unit": 4,
+  "title": "Thesis Committee: Tough Questions",
+  "titleEs": "Comité de tesis: preguntas difíciles",
+  "goalEs": "Responder las preguntas de un comité de tesis evaluando tu propio trabajo con tercer condicional, condicionales mixtos y «I wish», y defender tus resultados con hedging, sin exagerar ni restarles valor.",
+  "characters": [
+    {
+      "id": "ward",
+      "name": "Dr. Helen Ward",
+      "roleEs": "Presidenta del comité de tesis (formal)",
+      "lang": "en-US",
+      "pitch": 1.05,
+      "rate": 0.95
+    },
+    {
+      "id": "ellis",
+      "name": "Dr. Mark Ellis",
+      "roleEs": "Sinodal (preguntas técnicas, exigente)",
+      "lang": "en-US",
+      "pitch": 0.85,
+      "rate": 0.95
+    }
+  ],
+  "keyPoints": [
+    {
+      "en": "If I had collected data over a full year, the results would have been more representative.",
+      "es": "Tercer condicional (pasado imposible): if + had + participio, would have + participio."
+    },
+    {
+      "en": "If I had started earlier, I would have a larger data set now.",
+      "es": "Condicional mixto: una condición en el pasado con un resultado en el presente (would + verbo + now)."
+    },
+    {
+      "en": "If I had… (not «If I would have…»)",
+      "es": "Nunca «would» después de if. «Si hubiera recolectado» = «If I had collected»."
+    },
+    {
+      "en": "I wish I had included more buildings.",
+      "es": "«I wish» + past perfect = «ojalá hubiera…», para lamentar algo del pasado."
+    },
+    {
+      "en": "reduce temperatures by four degrees",
+      "es": "«Reducir en cuatro grados» se dice «reduce by four degrees»: la preposición es «by», no «in»."
+    },
+    {
+      "en": "The data suggest… / It seems likely that…",
+      "es": "Hedging académico: presenta tus resultados con seguridad, pero sin decir que son 100 % ciertos."
+    },
+    {
+      "en": "commitments ≠ compromises / understanding ≠ comprehension",
+      "es": "Falsos amigos: compromisos (obligaciones) = commitments; «compromise» es una concesión. Comprensión (paciencia) = understanding."
+    },
+    {
+      "en": "The data suggest / The data suggests",
+      "es": "En inglés académico «data» puede ir en plural (suggest) o en singular (suggests). Las dos se aceptan; lo importante es ser consistente."
+    }
+  ],
+  "vocabulary": [
+    {
+      "en": "thesis committee",
+      "es": "comité de tesis (sínodo)"
+    },
+    {
+      "en": "fieldwork",
+      "es": "trabajo de campo"
+    },
+    {
+      "en": "data set",
+      "es": "conjunto de datos"
+    },
+    {
+      "en": "representative",
+      "es": "representativo"
+    },
+    {
+      "en": "looking back",
+      "es": "en retrospectiva"
+    },
+    {
+      "en": "green roof",
+      "es": "azotea verde"
+    },
+    {
+      "en": "faulty readings",
+      "es": "lecturas erróneas"
+    },
+    {
+      "en": "misleading",
+      "es": "engañoso"
+    },
+    {
+      "en": "monitoring period",
+      "es": "periodo de monitoreo"
+    },
+    {
+      "en": "to point out",
+      "es": "señalar, hacer notar"
+    },
+    {
+      "en": "outcome",
+      "es": "resultado (de una decisión)"
+    },
+    {
+      "en": "commitments",
+      "es": "compromisos, obligaciones"
+    }
+  ],
+  "start": "n1",
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "line",
+      "speaker": "ward",
+      "text": "Good morning, {nombre}. Thank you for your presentation. Let's begin. Your data were collected only during the summer. Why not over a full year?",
+      "es": "Buenos días, {nombre}. Gracias por tu presentación. Empecemos. Tus datos se recolectaron solo durante el verano. ¿Por qué no durante un año completo?",
+      "next": "c1"
+    },
+    {
+      "id": "c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "That's a fair point. If I had collected data over a full year, the results would have been more representative, but the sensors were only available for four months.",
+          "es": "Es un buen señalamiento. Si hubiera recolectado datos durante un año completo, los resultados habrían sido más representativos, pero los sensores solo estuvieron disponibles cuatro meses.",
+          "result": "correcto",
+          "next": "n2",
+          "accept": [
+            "That's a fair point. If I had collected data for a full year, the results would have been more representative, but the sensors were only available for four months."
+          ],
+          "explanation": "Correcto: reconoces la limitación con tercer condicional (If I had collected…, would have been…) y das la razón concreta."
+        },
+        {
+          "text": "If I would have collected data over a full year, the results would be more representative.",
+          "es": "Si hubiera recolectado datos durante un año completo, los resultados serían más representativos.",
+          "result": "error",
+          "errorType": "gramatica",
+          "explanation": "Nunca va «would» después de if. «Si hubiera recolectado» se dice «If I had collected», y el resultado en el pasado es «would have been», no «would be»."
+        },
+        {
+          "text": "Good question. I couldn't measure all the year because of the sensors.",
+          "es": "Buena pregunta. No pude medir todo el año por los sensores.",
+          "result": "error",
+          "errorType": "natural",
+          "explanation": "«Todo el año» no es «all the year», sino «all year» o «the whole year». Además, en un comité conviene reconocer la limitación de forma explícita."
+        },
+        {
+          "text": "Honestly, four months is more than enough. Next question?",
+          "es": "Sinceramente, cuatro meses es más que suficiente. ¿Siguiente pregunta?",
+          "result": "error",
+          "errorType": "trato",
+          "explanation": "Ante un comité no se descarta una observación ni se apura la conversación: suena arrogante y a la defensiva."
+        }
+      ]
+    },
+    {
+      "id": "n2",
+      "type": "line",
+      "speaker": "ellis",
+      "text": "Four months is quite short. Looking back, would you do anything differently?",
+      "es": "Cuatro meses es bastante poco. En retrospectiva, ¿harías algo diferente?",
+      "next": "c2"
+    },
+    {
+      "id": "c2",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Yes. If I had started the fieldwork earlier, I would have a much larger data set now.",
+          "es": "Sí. Si hubiera empezado el trabajo de campo antes, ahora tendría un conjunto de datos mucho más grande.",
+          "result": "correcto",
+          "next": "n3",
+          "explanation": "Correcto: condicional mixto. La condición está en el pasado (had started) y el resultado en el presente (would have… now)."
+        },
+        {
+          "text": "Yes. If I started the fieldwork earlier, I would have had a larger data set now.",
+          "es": "Sí. Si empezara el trabajo de campo antes, ahora habría tenido un conjunto de datos más grande.",
+          "result": "error",
+          "errorType": "gramatica",
+          "explanation": "Están invertidos los tiempos. La condición pasada va en past perfect (If I had started) y el resultado presente en «would + verbo» (I would have a larger data set now)."
+        },
+        {
+          "text": "Yes. I would have started before, but I had a lot of compromises.",
+          "es": "Sí. Habría empezado antes, pero tenía muchos compromisos.",
+          "result": "error",
+          "errorType": "natural",
+          "explanation": "Falso amigo: «compromisos» (obligaciones) se dice «commitments». «Compromise» es una concesión entre dos partes."
+        },
+        {
+          "text": "No, I don't think so. The method was perfect.",
+          "es": "No, no creo. El método fue perfecto.",
+          "result": "rama",
+          "next": "n2b",
+          "explanation": "Es correcta, pero ningún estudio es perfecto. El comité quiere ver que sabes evaluar tu propio trabajo."
+        }
+      ]
+    },
+    {
+      "id": "n2b",
+      "type": "line",
+      "speaker": "ellis",
+      "text": "No study is perfect, {nombre}. The committee wants to see that you can evaluate your own work.",
+      "es": "Ningún estudio es perfecto, {nombre}. El comité quiere ver que sabes evaluar tu propio trabajo.",
+      "next": "c2"
+    },
+    {
+      "id": "n3",
+      "type": "line",
+      "speaker": "ward",
+      "text": "Let's turn to your results. You claim that green roofs reduce indoor temperatures by four degrees. How certain are you of that?",
+      "es": "Pasemos a tus resultados. Afirmas que las azoteas verdes reducen la temperatura interior en cuatro grados. ¿Qué tan seguro es eso?",
+      "next": "c3"
+    },
+    {
+      "id": "c3",
+      "type": "choice",
+      "options": [
+        {
+          "text": "The data suggest a reduction of around four degrees, although it seems likely that the effect is smaller in cooler months.",
+          "es": "Los datos sugieren una reducción de alrededor de cuatro grados, aunque parece probable que el efecto sea menor en los meses más fríos.",
+          "result": "correcto",
+          "next": "n4",
+          "explanation": "Correcto: hedging académico (suggest, around, it seems likely). Defiendes el resultado sin exagerarlo y reconoces su límite."
+        },
+        {
+          "text": "Green roofs reduce temperatures in around four degrees.",
+          "es": "Las azoteas verdes reducen la temperatura en alrededor de cuatro grados.",
+          "result": "error",
+          "errorType": "gramatica",
+          "explanation": "«Reducir en cuatro grados» lleva «by», no «in»: «reduce temperatures by around four degrees»."
+        },
+        {
+          "text": "I'm one hundred percent sure. The numbers don't lie.",
+          "es": "Tengo cien por ciento de certeza. Los números no mienten.",
+          "result": "error",
+          "errorType": "natural",
+          "explanation": "En inglés académico no se presenta un resultado como verdad absoluta, menos con cuatro meses de datos. Se usa hedging: «The data suggest…»."
+        },
+        {
+          "text": "The data prove that green roofs increase indoor temperatures by four degrees.",
+          "es": "Los datos demuestran que las azoteas verdes aumentan la temperatura interior en cuatro grados.",
+          "result": "error",
+          "errorType": "significado",
+          "explanation": "Contradice tu propio resultado: encontraste una reducción, no un aumento."
+        }
+      ]
+    },
+    {
+      "id": "n4",
+      "type": "line",
+      "speaker": "ellis",
+      "text": "In your methodology chapter, you mention that two sensors failed. What would have happened if you hadn't noticed it?",
+      "es": "En tu capítulo de metodología mencionas que dos sensores fallaron. ¿Qué habría pasado si no lo hubieras notado?",
+      "next": "c4"
+    },
+    {
+      "id": "c4",
+      "type": "choice",
+      "options": [
+        {
+          "text": "If I hadn't noticed the failure, I would have included faulty readings, and the average would have been completely misleading.",
+          "es": "Si no hubiera notado la falla, habría incluido lecturas erróneas y el promedio habría sido completamente engañoso.",
+          "result": "correcto",
+          "next": "n5",
+          "explanation": "Correcto: tercer condicional en negativo (If I hadn't noticed…, I would have included…) para una consecuencia que no ocurrió."
+        },
+        {
+          "text": "If I didn't notice the failure, I would include faulty readings.",
+          "es": "Si no notara la falla, incluiría lecturas erróneas.",
+          "result": "error",
+          "errorType": "gramatica",
+          "explanation": "Eso es segundo condicional, que habla del presente o de algo hipotético. Para el pasado se necesita el tercero: «If I hadn't noticed…, I would have included…»."
+        },
+        {
+          "text": "If I hadn't noticed, the results would have been a disaster total.",
+          "es": "Si no lo hubiera notado, los resultados habrían sido un desastre total.",
+          "result": "error",
+          "errorType": "natural",
+          "explanation": "Orden calcado del español. En inglés el adjetivo va antes del sustantivo: «a total disaster». En un comité, además, «disaster» suena exagerado."
+        },
+        {
+          "text": "That's why I checked the sensors every week. Nothing could have gone wrong.",
+          "es": "Por eso revisaba los sensores cada semana. Nada podía haber salido mal.",
+          "result": "rama",
+          "next": "n4b",
+          "explanation": "Es correcta, pero no responde la pregunta: te piden la consecuencia hipotética, no tu método de control."
+        }
+      ]
+    },
+    {
+      "id": "n4b",
+      "type": "line",
+      "speaker": "ellis",
+      "text": "Something can always go wrong, {nombre}. I'm asking about the consequences.",
+      "es": "Siempre puede salir algo mal, {nombre}. Te pregunto por las consecuencias.",
+      "next": "c4"
+    },
+    {
+      "id": "n5",
+      "type": "line",
+      "speaker": "ward",
+      "text": "Thank you. One last question: if you could start this project again, what would you change?",
+      "es": "Gracias. Una última pregunta: si pudieras empezar este proyecto de nuevo, ¿qué cambiarías?",
+      "next": "c5"
+    },
+    {
+      "id": "c5",
+      "type": "choice",
+      "options": [
+        {
+          "text": "I'd extend the monitoring period. I also wish I had included more buildings, because the comparison would have been much stronger.",
+          "es": "Extendería el periodo de monitoreo. También me hubiera gustado incluir más edificios, porque la comparación habría sido mucho más sólida.",
+          "result": "correcto",
+          "next": "n6",
+          "explanation": "Correcto: segundo condicional para la hipótesis (I'd extend) y «I wish I had included» para lamentar algo del pasado."
+        },
+        {
+          "text": "I'd extend the monitoring period. I wish I included more buildings.",
+          "es": "Extendería el periodo de monitoreo. Ojalá hubiera incluido más edificios.",
+          "result": "error",
+          "errorType": "gramatica",
+          "explanation": "Para lamentar algo del pasado, «wish» va con past perfect: «I wish I had included». Es el equivalente de «ojalá hubiera incluido»."
+        },
+        {
+          "text": "I would shorten the monitoring period to finish faster.",
+          "es": "Acortaría el periodo de monitoreo para terminar más rápido.",
+          "result": "error",
+          "errorType": "significado",
+          "explanation": "Contradice lo que ya reconociste: el periodo corto era justamente la limitación principal."
+        },
+        {
+          "text": "Probably everything, to be honest. This thesis was a nightmare.",
+          "es": "Probablemente todo, la verdad. Esta tesis fue una pesadilla.",
+          "result": "error",
+          "errorType": "trato",
+          "explanation": "Ante el comité, desacreditar tu propio trabajo da muy mala impresión. Menciona una mejora concreta."
+        }
+      ]
+    },
+    {
+      "id": "n6",
+      "type": "line",
+      "speaker": "ward",
+      "text": "Thank you, {nombre}. The committee will deliberate and let you know the outcome shortly.",
+      "es": "Gracias, {nombre}. El comité va a deliberar y te dará el resultado en breve.",
+      "next": "c6"
+    },
+    {
+      "id": "c6",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Thank you all for your time and your comments. They've given me some clear ideas for the next stage of the project.",
+          "es": "Gracias a todos por su tiempo y sus comentarios. Me han dado ideas claras para la siguiente etapa del proyecto.",
+          "result": "correcto",
+          "next": "end",
+          "accept": [
+            "Thank you for your time and your comments. They've given me some clear ideas for the next stage of the project."
+          ],
+          "explanation": "Correcto: cierre cortés y profesional, con present perfect (They've given me) para lo que acaba de pasar."
+        },
+        {
+          "text": "Thank you for your comments. They have gave me some clear ideas.",
+          "es": "Gracias por sus comentarios. Me han dado ideas claras.",
+          "result": "error",
+          "errorType": "gramatica",
+          "explanation": "Después de «have» va el participio: give → given. Lo correcto es «They have given me»."
+        },
+        {
+          "text": "Thank you for your comprehension.",
+          "es": "Gracias por su comprensión.",
+          "result": "error",
+          "errorType": "natural",
+          "explanation": "Falso amigo: «comprensión» en el sentido de paciencia se dice «understanding». «Comprehension» es entender un texto."
+        },
+        {
+          "text": "So… did I pass?",
+          "es": "Entonces… ¿pasé?",
+          "result": "error",
+          "errorType": "trato",
+          "explanation": "El comité acaba de decir que va a deliberar. Presionar por el resultado es impaciente y poco profesional."
+        }
+      ]
+    },
+    {
+      "id": "end",
+      "type": "end"
+    }
+  ]
+}
