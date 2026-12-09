@@ -1,7 +1,8 @@
 /* Menos de 600 px: barra inferior */
 :root { --nav-height: 64px; }
 
-body { padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom)); }
+/* La bienvenida no tiene barra. */
+body:has(.nav) { padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom)); }
 
 .nav {
   position: fixed;
@@ -61,7 +62,7 @@ body { padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom)); }
 @media (min-width: 600px) {
   :root { --nav-width: 76px; }
 
-  body { padding-bottom: 0; padding-left: var(--nav-width); }
+  body:has(.nav) { padding-bottom: 0; padding-left: var(--nav-width); }
 
   .nav {
     inset: 0 auto 0 0;

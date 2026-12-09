@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
-import { HashRouter, Navigate, Route, Routes } from 'react-router'
+import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { NavBar } from './components/NavBar'
 import { useAutoFinish, useStore } from './lib/hooks'
+import { setupPrompt } from './lib/setup'
 import { getStore } from './lib/storage'
 import type { StorageProblem } from './lib/storage'
 import { logStudyTime } from './lib/studyTime'
@@ -15,6 +16,7 @@ import { ScenesPage } from './modules/scenes/ScenesPage'
 import { SessionPage } from './modules/session/SessionPage'
 import { SettingsPage } from './modules/settings/SettingsPage'
 import { VoicesPage } from './modules/settings/VoicesPage'
+import { WelcomePage } from './modules/welcome/WelcomePage'
 
 const PROBLEM_MESSAGES: Record<StorageProblem, string> = {
   damaged:
@@ -23,9 +25,15 @@ const PROBLEM_MESSAGES: Record<StorageProblem, string> = {
     'El navegador no está dejando guardar. Exporta un respaldo en Ajustes antes de cerrar para no perder lo de hoy.',
 }
 
+/** La bienvenida va sin barra, para que en el celular no compita con sus propios botones. */
+function Navigation() {
+  return useLocation().pathname === '/welcome' ? null : <NavBar />
+}
+
 export function App() {
   const { data, problem, warnings } = useStore()
   const { theme } = data.settings
+  const isFirstVisit = setupPrompt({ data, problem }) === 'bienvenida'
   useAutoFinish()
   useEffect(() => applyTheme(theme), [theme])
   // Registra los minutos de una escena o un repaso que quedó abierto al cerrar la app.
@@ -33,7 +41,7 @@ export function App() {
 
   return (
     <HashRouter>
-      <NavBar />
+      <Navigation />
       <main className="page">
         {problem && (
           <p className="notice notice-error" role="alert">
@@ -46,7 +54,8 @@ export function App() {
           </p>
         )}
         <Routes>
-          <Route path="/" element={<DashboardPage />} />
+          <Route path="/" element={isFirstVisit ? <Navigate to="/welcome" replace /> : <DashboardPage />} />
+          <Route path="/welcome" element={<WelcomePage />} />
           <Route path="/scenes" element={<ScenesPage />} />
           <Route path="/scenes/:sceneId" element={<ScenePage />} />
           <Route path="/cards" element={<CardsPage />} />

@@ -13,7 +13,7 @@ import {
   startBlock,
   startSession,
 } from './session'
-import type { AppData, DayType, SessionBlock } from './types'
+import type { AppData, DayType, Phase, SessionBlock } from './types'
 
 const MINUTE = 60_000
 const START = new Date(2026, 11, 6, 20, 0).getTime()
@@ -44,6 +44,20 @@ describe('plan del día', () => {
     expect(startBlock(data, id, START)).toBe(data)
     data = startBlock(setBlockLanguage(data, id, 'ru'), id, START)
     expect(blockAt(data, 2)).toMatchObject({ language: 'ru', status: 'running' })
+  })
+
+  it('con uno o dos idiomas no pide elegir y el día dura lo mismo', () => {
+    const alone: Phase = { id: 'x', name: 'x', start: null, end: null, main: 'zh', secondary: null, maintenance: [] }
+    const summary = (phase: Phase) => planBlocks(phase, 'minimum').map((block) => [block.language, block.plannedMinutes])
+    expect(summary(alone)).toEqual([
+      ['zh', 15],
+      ['zh', 45],
+    ])
+    expect(summary({ ...alone, maintenance: ['de'] })).toEqual([
+      ['zh', 15],
+      ['zh', 35],
+      ['de', 10],
+    ])
   })
 })
 

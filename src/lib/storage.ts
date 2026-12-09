@@ -1,11 +1,16 @@
 import { createDefaultData, parseAppData } from './schema'
 import type { AppData } from './types'
+import { parseDraft, serializeDraft } from './welcomeDraft'
+import type { WelcomeDraft } from './welcomeDraft'
 
 // Único punto de acceso a los datos guardados. Para sincronizar con la nube más adelante se
-// cambia lo que hay aquí: los componentes solo conocen getState, update, clear y subscribe.
+// cambia lo que hay aquí: los componentes solo conocen getState, update, clear, subscribe y el borrador de la
+// bienvenida (readDraft, saveDraft y clearDraft).
 
 export const STORAGE_KEY = 'polyglot-hub'
 export const DAMAGED_KEY = 'polyglot-hub:damaged'
+/** Aparte de los datos reales: no los cambia ni viaja en los respaldos. */
+export const DRAFT_KEY = 'polyglot-hub:welcome'
 
 export interface StorageBackend {
   read(key: string): string | null
@@ -77,10 +82,36 @@ export function createStore(backend: StorageBackend) {
     try {
       backend.remove(STORAGE_KEY)
       backend.remove(DAMAGED_KEY)
+      backend.remove(DRAFT_KEY)
       lastRaw = null
       setState({ data: createDefaultData(), problem: null, warnings: [] })
     } catch {
       setState({ data: createDefaultData(), problem: 'unavailable', warnings: [] })
+    }
+  }
+
+  // Si el navegador no deja guardar, la bienvenida sigue funcionando: solo no se podrá continuar después.
+  function readDraft(): WelcomeDraft | null {
+    try {
+      return parseDraft(backend.read(DRAFT_KEY))
+    } catch {
+      return null
+    }
+  }
+
+  function saveDraft(draft: WelcomeDraft) {
+    try {
+      backend.write(DRAFT_KEY, serializeDraft(draft))
+    } catch {
+      // Ver la nota de arriba.
+    }
+  }
+
+  function clearDraft() {
+    try {
+      backend.remove(DRAFT_KEY)
+    } catch {
+      // Ver la nota de arriba.
     }
   }
 
@@ -94,7 +125,7 @@ export function createStore(backend: StorageBackend) {
   refresh()
   backend.onExternalChange(refresh)
 
-  return { getState: () => state, update, clear, subscribe }
+  return { getState: () => state, update, clear, subscribe, readDraft, saveDraft, clearDraft }
 }
 
 const localStorageBackend: StorageBackend = {

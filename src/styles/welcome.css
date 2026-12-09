@@ -1,0 +1,65 @@
+.welcome {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  width: min(100%, 640px);
+  margin: 0 auto;
+}
+
+.welcome > header { display: grid; gap: 10px; }
+.welcome > header .row { min-height: 46px; }
+/* Recibe el foco al cambiar de pantalla para que se lea en voz alta; no es un control. */
+.welcome h1:focus-visible { outline: none; }
+.welcome-greeting { color: var(--text-soft); font-size: 1.125rem; }
+
+.welcome-progress {
+  width: 100%;
+  height: 8px;
+  margin-bottom: 8px;
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.welcome-progress::-webkit-progress-bar { background: var(--border); }
+.welcome-progress::-webkit-progress-value { border-radius: 999px; background: var(--text); }
+.welcome-progress::-moz-progress-bar { border-radius: 999px; background: var(--text); }
+
+.welcome-form { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.welcome-form .card { gap: 20px; }
+.welcome-form legend { padding: 0; }
+.welcome-form legend:not(.eyebrow) { font-weight: 600; }
+.welcome-section, .welcome-fields { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.welcome-section + .welcome-section { padding-top: 20px; border-top: 1px solid var(--border); }
+
+.welcome-actions { display: flex; gap: 10px; }
+.welcome-actions .button { flex: 1 1 0; padding-inline: 12px; }
+.welcome-actions .button-primary { flex-grow: 1.6; }
+
+.profession-chosen { min-height: 46px; }
+
+.profession-list {
+  display: grid;
+  gap: 14px;
+  max-height: 300px;
+  padding: 14px;
+  overflow-y: auto;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+}
+
+.phase-preview { display: grid; gap: 10px; }
+.phase-preview li { padding: 2px 0 2px 14px; border-left: 3px solid var(--border); }
+.phase-preview li[aria-current] { border-left-color: var(--text); }
+.phase-preview .tag { margin-left: 10px; }
+
+.profile-notice { display: grid; gap: 12px; }
+.profile-notice h2 { font-size: 1.0625rem; }
+
+@media (min-width: 600px) {
+  .welcome-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+  .profile-notice { display: flex; align-items: center; justify-content: space-between; }
+  .profile-notice .actions { flex-shrink: 0; }
+}

@@ -55,6 +55,8 @@ export function DataCard() {
   const importBackup = (imported: AppData, mode: ImportMode) => {
     const addedCount = findNewEntries(data, imported).length
     getStore().update((current) => applyBackup(current, imported, mode))
+    // Una configuración a medias era del perfil que se acaba de reemplazar.
+    if (mode === 'replace') getStore().clearDraft()
     const cardCount = getStore().getState().data.cards.length
     setBackup(null)
     const text =

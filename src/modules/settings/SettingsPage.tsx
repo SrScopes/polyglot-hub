@@ -3,23 +3,14 @@ import { Card } from '../../components/Card'
 import { ChoiceGroup } from '../../components/ChoiceGroup'
 import { PageHeader } from '../../components/PageHeader'
 import { useAppData } from '../../lib/hooks'
-import { currentPhase, goalsOf, LANGUAGE_NAMES, withGoals } from '../../lib/plan'
+import { currentPhase, describePhase, goalsOf, withGoals } from '../../lib/plan'
 import { setName } from '../../lib/profile'
 import { getStore } from '../../lib/storage'
-import type { Phase, Settings, StudyPlan, Theme } from '../../lib/types'
+import type { Settings, StudyPlan, Theme } from '../../lib/types'
 import { CardLimitsForm } from './CardLimitsForm'
 import { DataCard } from './DataCard'
 import { GoalsForm } from './GoalsForm'
 import { NameForm } from './NameForm'
-
-function describePhase({ main, secondary, maintenance }: Phase): string {
-  const parts = [`Principal: ${LANGUAGE_NAMES[main]}`]
-  if (secondary) parts.push(`Secundario: ${LANGUAGE_NAMES[secondary]}`)
-  if (maintenance.length > 0) {
-    parts.push(`Mantenimiento: ${maintenance.map((language) => LANGUAGE_NAMES[language]).join(', ')}`)
-  }
-  return parts.join(' · ')
-}
 
 const THEME_CHOICES: { value: Theme; label: string }[] = [
   { value: 'auto', label: 'Automático' },
@@ -36,8 +27,18 @@ export function SettingsPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Nombre, fase, metas y respaldo" title="Ajustes" />
+      <PageHeader eyebrow="Perfil, fase, metas y respaldo" title="Ajustes" />
       <NameForm userName={profile.name} onSave={(name) => getStore().update((data) => setName(data, name))} />
+      <Card title="Perfil y plan">
+        <p className="hint">
+          Repasa tus respuestas sobre ti, tus idiomas y tu tiempo. Nada cambia hasta que guardes al final.
+        </p>
+        <div className="actions">
+          <Link to="/welcome" className="button">
+            Repetir la configuración inicial
+          </Link>
+        </div>
+      </Card>
       <Card title="Fase activa">
         <ChoiceGroup
           legend="Fase activa"

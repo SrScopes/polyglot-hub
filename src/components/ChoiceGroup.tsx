@@ -4,6 +4,7 @@ interface Choice<T> {
   value: T
   label: string
   detail?: string
+  disabled?: boolean
 }
 
 interface ChoiceGroupProps<T> {
@@ -12,7 +13,8 @@ interface ChoiceGroupProps<T> {
   hideLegend?: boolean
   inline?: boolean
   choices: Choice<T>[]
-  value: T
+  /** null = sin responder. */
+  value: T | null
   onChange: (value: T) => void
 }
 
@@ -28,6 +30,7 @@ export function ChoiceGroup<T extends string | number>(props: ChoiceGroupProps<T
             type="radio"
             name={name}
             checked={choice.value === value}
+            disabled={choice.disabled}
             onChange={() => onChange(choice.value)}
           />
           <span>

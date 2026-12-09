@@ -22,6 +22,7 @@
 .button-danger { border-color: var(--danger); background: var(--danger); color: var(--on-danger); }
 .button-danger:hover { background: color-mix(in srgb, var(--danger) 86%, var(--text)); }
 .button-danger-quiet { border-color: var(--danger); color: var(--danger); }
+.button-quiet { border-color: transparent; color: var(--text-soft); }
 .button-wide { width: 100%; }
 .button-note { font: 500 0.8125rem/1 var(--font-mono); }
 
@@ -109,6 +110,7 @@
   accent-color: var(--text);
 }
 
+.choice:has(:disabled) { color: var(--text-soft); cursor: not-allowed; }
 .choice-label { font-weight: 600; }
 
 .choices-inline {

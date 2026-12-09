@@ -70,6 +70,16 @@ export function withGoals(plan: StudyPlan, goals: Goals): StudyPlan {
   return { ...plan, languages }
 }
 
+/** Ejemplo: "Principal: Alemán · Secundario: Ruso · Mantenimiento: Inglés". */
+export function describePhase({ main, secondary, maintenance }: Phase): string {
+  const parts = [`Principal: ${LANGUAGE_NAMES[main]}`]
+  if (secondary) parts.push(`Secundario: ${LANGUAGE_NAMES[secondary]}`)
+  if (maintenance.length > 0) {
+    parts.push(`Mantenimiento: ${maintenance.map((language) => LANGUAGE_NAMES[language]).join(', ')}`)
+  }
+  return parts.join(' · ')
+}
+
 export type LanguageRole = 'main' | 'secondary' | 'maintenance' | 'later'
 
 export const ROLE_NAMES: Record<LanguageRole, string> = {
@@ -97,13 +107,21 @@ type BlockPlan = Pick<SessionBlock, 'title' | 'activity' | 'plannedMinutes' | 'l
 export function planBlocks({ main, secondary, maintenance }: Phase, dayType: DayType): BlockPlan[] {
   const fixed = (language: LanguageId) => ({ language, languageOptions: [language] })
 
+  const [onlyMaintained, ...otherMaintained] = maintenance
+  // Con un solo idioma no hay con qué llenar el tercer bloque: su tiempo es del principal.
+  const hasThirdBlock = secondary !== null || onlyMaintained !== undefined
+
   const blocks: BlockPlan[] = [
     { title: 'Repaso SRS', activity: 'srs', plannedMinutes: 15, language: main, languageOptions: [...LANGUAGE_IDS] },
-    { title: 'Idioma principal', activity: 'study', plannedMinutes: 35, ...fixed(main) },
-    secondary
-      ? { title: 'Idioma secundario', activity: 'study', plannedMinutes: 10, ...fixed(secondary) }
-      : { title: 'Mantenimiento', activity: 'study', plannedMinutes: 10, language: null, languageOptions: maintenance },
+    { title: 'Idioma principal', activity: 'study', plannedMinutes: hasThirdBlock ? 35 : 45, ...fixed(main) },
   ]
+  if (secondary) {
+    blocks.push({ title: 'Idioma secundario', activity: 'study', plannedMinutes: 10, ...fixed(secondary) })
+  } else if (onlyMaintained) {
+    const choice =
+      otherMaintained.length === 0 ? fixed(onlyMaintained) : { language: null, languageOptions: maintenance }
+    blocks.push({ title: 'Mantenimiento', activity: 'study', plannedMinutes: 10, ...choice })
+  }
   if (dayType === 'full') {
     blocks.push(
       { title: 'Escuchar', activity: 'input', plannedMinutes: 60, ...fixed(main) },
