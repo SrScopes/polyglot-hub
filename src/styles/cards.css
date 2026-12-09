@@ -1,0 +1,89 @@
+/* Artículos alemanes: el color acompaña a la palabra escrita, nunca la sustituye. */
+.article { font-weight: 700; }
+.article[data-gender='der'] { color: var(--der); }
+.article[data-gender='die'] { color: var(--die); }
+.article[data-gender='das'] { color: var(--das); }
+
+/* Lista */
+.cards-today-count { font: 600 1.5rem/1.2 var(--font-serif); text-wrap: balance; }
+.cards-missing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+
+.new-card { display: block; padding: 0; }
+.new-card > :not(summary) { margin: 0 20px 20px; }
+
+.new-card summary {
+  min-height: 56px;
+  padding: 16px 20px;
+  border-radius: var(--radius);
+  font: 600 1.125rem/1.35 var(--font-serif);
+  cursor: pointer;
+}
+
+.form-footer { display: grid; gap: 10px; }
+
+.card-list {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.card-item { padding: 14px 16px; border-left: 4px solid var(--language); scroll-margin-block: 16px calc(var(--nav-height) + 16px); }
+.card-item .row { align-items: flex-start; }
+.card-item-text { min-width: 0; overflow-wrap: anywhere; }
+.card-item-title { font: 600 1.125rem/1.35 var(--font-serif); }
+.card-item-actions { display: flex; flex-shrink: 0; gap: 8px; }
+
+.card-item-actions svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: middle;
+}
+
+/* Repaso */
+.review-block { font-size: 0.9375rem; }
+.review-block strong { font: 500 1.125rem/1 var(--font-mono); }
+.review-links { display: grid; gap: 12px; }
+.review-card { border-top: 4px solid var(--language); overflow-wrap: anywhere; }
+.review-card h2 { font: 500 1rem/1.4 var(--font-sans); letter-spacing: 0; }
+.review-prompt { font: 600 1.75rem/1.25 var(--font-serif); }
+
+.review-answer {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  scroll-margin-block: 16px calc(var(--nav-height) + 16px);
+}
+
+.review-answer:focus { outline: none; }
+.review-solution { display: grid; gap: 4px; }
+.review-meaning { font-size: 1.125rem; }
+
+.grades {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.grade { flex-direction: column; gap: 4px; min-height: 60px; padding: 8px 2px; font-size: 0.9375rem; line-height: 1.2; }
+.grade-interval { font-size: 0.8125rem; font-weight: 400; }
+
+@media (max-width: 359.98px) {
+  .grades { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 600px) {
+  .form-footer { grid-column: 1 / -1; }
+  .review-scope { max-width: 320px; }
+  .review-card > .button { align-self: flex-start; }
+  .review-answer, .card-item { scroll-margin-block: 24px; }
+}
+
+@media (min-width: 1100px) {
+  .card-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

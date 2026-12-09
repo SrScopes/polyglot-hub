@@ -1,0 +1,25 @@
+/* Todo el movimiento vive aquí: con "reducir movimiento" activado no se aplica nada. */
+@media (prefers-reduced-motion: no-preference) {
+  .button, .icon-button, .option, .nav-link, .calendar-day { transition: background-color 150ms, color 150ms; }
+  .nav-label { transition: opacity 150ms; }
+  .language-card { transition: transform 220ms ease-out, box-shadow 220ms ease-out; }
+
+  @media (hover: hover) {
+    .language-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lifted); }
+  }
+
+  .dashboard > *, .calendar-page > * { animation: rise 380ms ease-out backwards; }
+  .dashboard > :nth-child(3) { animation-delay: 50ms; }
+  .dashboard > :nth-child(4) { animation-delay: 90ms; }
+  .dashboard > :nth-child(n + 5) { animation-delay: 130ms; }
+  .ring-value { animation: fill-ring 800ms 200ms ease-out backwards; }
+  .dialog { animation: rise 180ms ease-out; }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+@keyframes fill-ring {
+  from { stroke-dasharray: 0 100; }
+}

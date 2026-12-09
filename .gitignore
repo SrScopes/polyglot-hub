@@ -1,0 +1,14 @@
+node_modules
+dist
+dev-dist
+*.local
+*.log
+.env*
+.claude/settings.local.json
+
+# Datos personales: solo en este equipo
+CLAUDE.local.md
+docs/capturas/
+
+# Respaldos personales exportados desde la app
+polyglot-hub-respaldo-*.json

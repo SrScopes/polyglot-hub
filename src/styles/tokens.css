@@ -1,0 +1,113 @@
+:root {
+  color-scheme: light;
+  --bg: #f0f3f9;
+  --surface: #ffffff;
+  --text: #141c2e;
+  --text-soft: #55617a;
+  --border: #dde3ee;
+  --control-border: #7f8ba1;
+  --danger: #b3261e;
+  --on-danger: #ffffff;
+  --saved: #1a8a4c;
+  --focus: #3a74e0;
+  /* Artículos alemanes, con 4.5:1 o más como texto. */
+  --der: #1f5cc9;
+  --die: #bd2438;
+  --das: #12703f;
+  --shadow: 0 1px 2px rgb(20 28 46 / 5%), 0 10px 28px rgb(20 28 46 / 7%);
+  --shadow-lifted: 0 2px 4px rgb(20 28 46 / 6%), 0 18px 40px rgb(20 28 46 / 12%);
+
+  /* La barra lateral es oscura en ambos modos. */
+  --ink: #141c2e;
+  --ink-text: #b4bfd4;
+  --ink-active: #ffffff;
+  --ink-active-text: #141c2e;
+
+  /* El chino usa la fuente del sistema: una fuente china completa pesaría varios MB. */
+  --chinese-serif: 'Songti SC', 'Noto Serif SC', 'Noto Serif CJK SC', 'SimSun';
+  --chinese-sans: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans CJK SC';
+  --font-serif: 'Source Serif 4', Georgia, var(--chinese-serif), serif;
+  --font-sans: 'IBM Plex Sans', system-ui, 'Segoe UI', Roboto, var(--chinese-sans), sans-serif;
+  --font-mono: 'IBM Plex Mono', Consolas, var(--chinese-sans), monospace;
+
+  --radius: 18px;
+  --radius-control: 10px;
+  --gutter: 16px;
+  --gap: 16px;
+}
+
+/* Los mismos valores oscuros dos veces: por preferencia del sistema y por elección en Ajustes. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0e1420;
+    --surface: #161e2c;
+    --text: #edf1f8;
+    --text-soft: #a4b0c6;
+    --border: #273145;
+    --control-border: #6d7b94;
+    --danger: #ff9a90;
+    --on-danger: #3b0906;
+    --saved: #3fbf77;
+    --focus: #7fa8f5;
+    --der: #8db4ff;
+    --die: #ff9a9a;
+    --das: #6fd39b;
+    --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 10px 28px rgb(0 0 0 / 22%);
+    --shadow-lifted: 0 2px 4px rgb(0 0 0 / 35%), 0 18px 40px rgb(0 0 0 / 38%);
+    --ink: #0a0f19;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0e1420;
+  --surface: #161e2c;
+  --text: #edf1f8;
+  --text-soft: #a4b0c6;
+  --border: #273145;
+  --control-border: #6d7b94;
+  --danger: #ff9a90;
+  --on-danger: #3b0906;
+  --saved: #3fbf77;
+  --focus: #7fa8f5;
+  --der: #8db4ff;
+  --die: #ff9a9a;
+  --das: #6fd39b;
+  --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 10px 28px rgb(0 0 0 / 22%);
+  --shadow-lifted: 0 2px 4px rgb(0 0 0 / 35%), 0 18px 40px rgb(0 0 0 / 38%);
+  --ink: #0a0f19;
+}
+
+/*
+ * Identidad por idioma, igual en claro y oscuro.
+ * --language: anillos y puntos, 3:1 o más sobre ambas superficies.
+ * --cover-*: degradado de cabecera, con 4.5:1 o más para --on-cover en los dos extremos.
+ */
+[data-language='en'] {
+  --language: #3a74e0;
+  --cover-from: #2f67d4;
+  --cover-to: #1f4699;
+  --on-cover: #ffffff;
+}
+
+[data-language='de'] {
+  --language: #b97200;
+  --cover-from: #f3b440;
+  --cover-to: #dd9113;
+  --on-cover: #2a1a02;
+}
+
+[data-language='ru'] {
+  --language: #d63a55;
+  --cover-from: #c92f4b;
+  --cover-to: #8f1d38;
+  --on-cover: #ffffff;
+}
+
+[data-language='zh'] {
+  --language: #12916c;
+  --cover-from: #0d7f5f;
+  --cover-to: #0a5a47;
+  --on-cover: #ffffff;
+}

@@ -1,0 +1,426 @@
+{
+  "id": "en-b1-01",
+  "language": "en",
+  "level": "B1",
+  "unit": 1,
+  "title": "Master's Admission Interview",
+  "titleEs": "Entrevista de admisión a la maestría",
+  "goalEs": "Presentarte en una entrevista académica: tu formación, tu experiencia y tus motivos, con registro formal y sin los errores típicos de hispanohablantes.",
+  "characters": [
+    {
+      "id": "ward",
+      "name": "Dr. Helen Ward",
+      "roleEs": "Presidenta del comité de admisión (formal)",
+      "lang": "en-US",
+      "pitch": 1.05,
+      "rate": 0.95
+    },
+    {
+      "id": "ellis",
+      "name": "Dr. Mark Ellis",
+      "roleEs": "Profesor de ingeniería estructural (preguntas técnicas)",
+      "lang": "en-US",
+      "pitch": 0.85,
+      "rate": 0.95
+    }
+  ],
+  "keyPoints": [
+    {
+      "en": "I've used ETABS for two years. / since 2024",
+      "es": "Duración hasta hoy: present perfect + for (cantidad de tiempo) o since (punto de inicio)."
+    },
+    {
+      "en": "It is very important.",
+      "es": "En inglés el sujeto es obligatorio: no se dice «is very important»."
+    },
+    {
+      "en": "I'm 30 (years old).",
+      "es": "La edad va con «be», no con «have»."
+    },
+    {
+      "en": "I look forward to hearing from you.",
+      "es": "Después de «look forward to» va verbo con -ing."
+    },
+    {
+      "en": "When will I know the results?",
+      "es": "En preguntas, el auxiliar va antes del sujeto."
+    },
+    {
+      "en": "actual · assist · realize",
+      "es": "Falsos amigos: actual = real (actualmente = currently); assist = ayudar (asistir = attend); realize = darse cuenta (realizar = carry out)."
+    }
+  ],
+  "vocabulary": [
+    {
+      "en": "final semester",
+      "es": "último semestre"
+    },
+    {
+      "en": "degree completion",
+      "es": "titulación"
+    },
+    {
+      "en": "to deepen",
+      "es": "profundizar"
+    },
+    {
+      "en": "seismic design",
+      "es": "diseño sísmico"
+    },
+    {
+      "en": "high-risk seismic zone",
+      "es": "zona de alto riesgo sísmico"
+    },
+    {
+      "en": "steel structure",
+      "es": "estructura de acero"
+    },
+    {
+      "en": "final-year project",
+      "es": "proyecto de último año"
+    },
+    {
+      "en": "seismic code",
+      "es": "reglamento sísmico"
+    },
+    {
+      "en": "technical documentation",
+      "es": "documentación técnica"
+    },
+    {
+      "en": "research project",
+      "es": "proyecto de investigación"
+    },
+    {
+      "en": "to look forward to",
+      "es": "esperar con interés"
+    },
+    {
+      "en": "currently",
+      "es": "actualmente"
+    }
+  ],
+  "start": "n1",
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "line",
+      "speaker": "ward",
+      "text": "Good morning, and thank you for joining us. Could you start by telling us a little about yourself?",
+      "es": "Buenos días, y gracias por acompañarnos. ¿Podría empezar contándonos un poco sobre usted?",
+      "next": "c1"
+    },
+    {
+      "id": "c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Of course. I'm a civil engineering student in my final semester, and I'm currently completing my degree.",
+          "es": "Claro. Soy estudiante de ingeniería civil en último semestre y actualmente estoy en proceso de titulación.",
+          "result": "correcto",
+          "next": "n2",
+          "accept": [
+            "I'm a civil engineering student in my final semester."
+          ],
+          "explanation": "Correcto: formal, claro y con «currently» para decir «actualmente»."
+        },
+        {
+          "text": "Of course. I have thirty years and I study civil engineering.",
+          "es": "Claro. Tengo treinta años y estudio ingeniería civil.",
+          "result": "error",
+          "errorType": "gramatica",
+          "explanation": "La edad va con «be»: I'm thirty. «I have thirty years» es traducción literal del español."
+        },
+        {
+          "text": "Sure, what do you wanna know?",
+          "es": "Va, ¿qué quieres saber?",
+          "result": "error",
+          "errorType": "trato",
+          "explanation": "Demasiado informal para una entrevista de admisión. «Wanna» es lenguaje coloquial."
+        },
+        {
+          "text": "I'm fine, thank you. And you?",
+          "es": "Bien, gracias. ¿Y usted?",
+          "result": "error",
+          "errorType": "significado",
+          "explanation": "Respondes como si te preguntaran «¿cómo estás?», pero te pidieron que hablaras de ti."
+        }
+      ]
+    },
+    {
+      "id": "n2",
+      "type": "line",
+      "speaker": "ward",
+      "text": "That's great. Why are you interested in our structural engineering program?",
+      "es": "Muy bien. ¿Por qué le interesa nuestro programa de ingeniería estructural?",
+      "next": "c2"
+    },
+    {
+      "id": "c2",
+      "type": "choice",
+      "options": [
+        {
+          "text": "I'd like to deepen my knowledge of seismic design, since Mexico City is a high-risk seismic zone.",
+          "es": "Me gustaría profundizar en el diseño sísmico, ya que la Ciudad de México es una zona de alto riesgo sísmico.",
+          "result": "correcto",
+          "next": "n3",
+          "explanation": "Correcto: das un motivo concreto y profesional. Aquí «since» significa «ya que»."
+        },
+        {
+          "text": "Because I want to learn more about structures, and is very important for my career.",
+          "es": "Porque quiero aprender más de estructuras, y es muy importante para mi carrera.",
+          "result": "error",
+          "errorType": "gramatica",
+          "explanation": "Falta el sujeto: «and it is very important». En inglés no se puede omitir como en español."
+        },
+        {
+          "text": "I'm interested because my actual job is in structures.",
+          "es": "Me interesa porque mi trabajo real es de estructuras.",
+          "result": "error",
+          "errorType": "significado",
+          "explanation": "Falso amigo: «actual» significa «real», no «actual». Para «mi trabajo actual» se dice «my current job»."
+        },
+        {
+          "text": "Honestly, I just need the degree to earn more money.",
+          "es": "Sinceramente, solo necesito el título para ganar más dinero.",
+          "result": "rama",
+          "next": "n2b",
+          "explanation": "Gramaticalmente correcta, pero en una entrevista académica suena poco motivada. El profesor te da otra oportunidad."
+        }
+      ]
+    },
+    {
+      "id": "n2b",
+      "type": "line",
+      "speaker": "ellis",
+      "text": "Fair enough. But is there a specific area you'd like to work on?",
+      "es": "Es válido. Pero ¿hay algún área específica en la que le gustaría trabajar?",
+      "next": "c2"
+    },
+    {
+      "id": "n3",
+      "type": "line",
+      "speaker": "ellis",
+      "text": "Let's talk about your experience. Have you used any structural analysis software?",
+      "es": "Hablemos de su experiencia. ¿Ha usado algún software de análisis estructural?",
+      "next": "c3"
+    },
+    {
+      "id": "c3",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Yes, I've used ETABS and SAP2000 for steel structures, and STAAD.Pro on a few projects.",
+          "es": "Sí, he usado ETABS y SAP2000 para estructuras de acero, y STAAD.Pro en algunos proyectos.",
+          "result": "correcto",
+          "next": "n4",
+          "explanation": "Correcto: present perfect («I've used») para experiencia sin fecha concreta."
+        },
+        {
+          "text": "Yes, I have used ETABS since two years.",
+          "es": "Sí, he usado ETABS desde hace dos años.",
+          "result": "error",
+          "errorType": "gramatica",
+          "explanation": "Con una cantidad de tiempo se usa «for»: for two years. «Since» va con un punto de inicio: since 2024."
+        },
+        {
+          "text": "Yes, I assisted to an ETABS course last year.",
+          "es": "Sí, ayudé a un curso de ETABS el año pasado.",
+          "result": "error",
+          "errorType": "significado",
+          "explanation": "Falso amigo: «assist» significa «ayudar». Para «asistir a un curso» se dice «I attended an ETABS course»."
+        },
+        {
+          "text": "Yeah, ETABS and stuff, you know.",
+          "es": "Sí, ETABS y eso, ya sabes.",
+          "result": "error",
+          "errorType": "trato",
+          "explanation": "Demasiado coloquial y vago para una entrevista. Menciona los programas y para qué los usaste."
+        }
+      ]
+    },
+    {
+      "id": "n4",
+      "type": "line",
+      "speaker": "ellis",
+      "text": "Interesting. Can you describe a project where you applied seismic design?",
+      "es": "Interesante. ¿Puede describir un proyecto en el que haya aplicado diseño sísmico?",
+      "next": "c4"
+    },
+    {
+      "id": "c4",
+      "type": "choice",
+      "options": [
+        {
+          "text": "In my final-year project, I designed the steel structure of an office building according to the Mexico City seismic code.",
+          "es": "En mi proyecto de último año diseñé la estructura de acero de un edificio de oficinas conforme al reglamento sísmico de la Ciudad de México.",
+          "result": "correcto",
+          "next": "n5",
+          "explanation": "Correcto: pasado simple («designed») para un proyecto terminado."
+        },
+        {
+          "text": "In my final-year project, I design the steel structure of an office building.",
+          "es": "En mi proyecto de último año diseño la estructura de acero de un edificio de oficinas.",
+          "result": "error",
+          "errorType": "gramatica",
+          "explanation": "Es un proyecto terminado: va en pasado, «I designed»."
+        },
+        {
+          "text": "In my final-year project, I realized the steel structure of an office building.",
+          "es": "En mi proyecto de último año me di cuenta de la estructura de acero de un edificio de oficinas.",
+          "result": "error",
+          "errorType": "significado",
+          "explanation": "Falso amigo: «realize» significa «darse cuenta». Para «realizar» usa «carry out», «do» o, aquí, «design»."
+        },
+        {
+          "text": "In my final-year project, I made the design of the steel structure of an office building.",
+          "es": "En mi proyecto de último año hice el diseño de la estructura de acero de un edificio de oficinas.",
+          "result": "error",
+          "errorType": "natural",
+          "explanation": "Se entiende, pero es traducción literal de «hice el diseño». Lo natural es usar el verbo directo: «I designed»."
+        }
+      ]
+    },
+    {
+      "id": "n5",
+      "type": "line",
+      "speaker": "ward",
+      "text": "How comfortable are you reading technical papers in English?",
+      "es": "¿Qué tan cómodo se siente leyendo artículos técnicos en inglés?",
+      "next": "c5"
+    },
+    {
+      "id": "c5",
+      "type": "choice",
+      "options": [
+        {
+          "text": "I'm quite comfortable. I regularly read technical documentation in English, and I'm working on my speaking.",
+          "es": "Bastante cómodo. Leo documentación técnica en inglés con frecuencia y estoy mejorando mi expresión oral.",
+          "result": "correcto",
+          "next": "n6",
+          "explanation": "Correcto: respondes con honestidad y muestras que sigues mejorando."
+        },
+        {
+          "text": "I am agree that reading is very important.",
+          "es": "Estoy de acuerdo en que leer es muy importante.",
+          "result": "error",
+          "errorType": "gramatica",
+          "explanation": "«Agree» ya es verbo: se dice «I agree», sin «am». Además, no respondes la pregunta."
+        },
+        {
+          "text": "Pretty good, I guess. Whatever.",
+          "es": "Pues bien, supongo. Da igual.",
+          "result": "error",
+          "errorType": "trato",
+          "explanation": "«Whatever» suena desinteresado y hasta grosero en una entrevista."
+        },
+        {
+          "text": "Very well, thank you.",
+          "es": "Muy bien, gracias.",
+          "result": "error",
+          "errorType": "significado",
+          "explanation": "Respondes como a un saludo. Te preguntaron qué tan cómodo te sientes leyendo artículos técnicos."
+        }
+      ]
+    },
+    {
+      "id": "n6",
+      "type": "line",
+      "speaker": "ward",
+      "text": "Thank you, {nombre}. Do you have any questions for us?",
+      "es": "Gracias, {nombre}. ¿Tiene alguna pregunta para nosotros?",
+      "next": "c6"
+    },
+    {
+      "id": "c6",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Yes, I'd like to know whether students can join research projects during the first year.",
+          "es": "Sí, me gustaría saber si los estudiantes pueden integrarse a proyectos de investigación durante el primer año.",
+          "result": "correcto",
+          "next": "n7",
+          "explanation": "Correcto: una pregunta así demuestra interés real en el programa."
+        },
+        {
+          "text": "Yes, when I will know the results?",
+          "es": "Sí, ¿cuándo sabré los resultados?",
+          "result": "error",
+          "errorType": "gramatica",
+          "explanation": "En preguntas, el auxiliar va antes del sujeto: «When will I know the results?»."
+        },
+        {
+          "text": "No, nothing. Bye!",
+          "es": "No, nada. ¡Adiós!",
+          "result": "error",
+          "errorType": "trato",
+          "explanation": "Demasiado brusco. Agradece su tiempo antes de despedirte."
+        },
+        {
+          "text": "Not really, I think you've covered everything. Thank you for your time.",
+          "es": "La verdad no, creo que ya cubrieron todo. Gracias por su tiempo.",
+          "result": "rama",
+          "next": "n6b",
+          "explanation": "Es correcta y amable, aunque hacer una pregunta suele dejar mejor impresión."
+        }
+      ]
+    },
+    {
+      "id": "n6b",
+      "type": "line",
+      "speaker": "ward",
+      "text": "All right. Then that's all from us. We'll contact you by email within two weeks.",
+      "es": "Muy bien. Entonces es todo de nuestra parte. Le contactaremos por correo en un plazo de dos semanas.",
+      "next": "c7"
+    },
+    {
+      "id": "n7",
+      "type": "line",
+      "speaker": "ellis",
+      "text": "Good question. Yes, they can. We'll contact you by email within two weeks.",
+      "es": "Buena pregunta. Sí, pueden. Le contactaremos por correo en un plazo de dos semanas.",
+      "next": "c7"
+    },
+    {
+      "id": "c7",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Thank you very much for your time. I look forward to hearing from you.",
+          "es": "Muchas gracias por su tiempo. Quedo atento a su respuesta.",
+          "result": "correcto",
+          "next": "end",
+          "accept": [
+            "Thank you for your time. I look forward to hearing from you."
+          ],
+          "explanation": "Correcto: cierre formal clásico, con «look forward to + -ing»."
+        },
+        {
+          "text": "Thank you very much. I look forward to hear from you.",
+          "es": "Muchas gracias. Quedo atento a su respuesta.",
+          "result": "error",
+          "errorType": "gramatica",
+          "explanation": "Después de «look forward to» va -ing: «hearing». Es de los errores más comunes en correos y entrevistas."
+        },
+        {
+          "text": "Okay, see ya!",
+          "es": "¡Va, nos vemos!",
+          "result": "error",
+          "errorType": "trato",
+          "explanation": "Demasiado informal para cerrar una entrevista."
+        },
+        {
+          "text": "You're welcome. Have a nice day.",
+          "es": "De nada. Que tengan buen día.",
+          "result": "error",
+          "errorType": "significado",
+          "explanation": "«You're welcome» responde a un agradecimiento, y ellos no te dieron las gracias. Aquí te toca agradecer a ti."
+        }
+      ]
+    },
+    {
+      "id": "end",
+      "type": "end"
+    }
+  ]
+}

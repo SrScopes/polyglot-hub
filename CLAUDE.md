@@ -1,0 +1,108 @@
+# Polyglot Hub — Contexto del proyecto
+
+## Qué es
+App web para que hispanohablantes estudien inglés, alemán, ruso y chino mandarín.
+Se usa en **PC y celular** (instalable como PWA). No hay cuentas: el progreso de cada persona vive en su navegador.
+
+## Datos personales: nunca en el repositorio
+- El repositorio es **público**. Nombres reales, escuelas, niveles, metas personales, correos y rutas con nombre de
+  usuario van en `CLAUDE.local.md`, que git ignora.
+- Las capturas de pantalla se guardan en `docs/capturas/`, que tampoco se publica.
+- Los respaldos exportados (`polyglot-hub-respaldo-*.json`) no se agregan a git.
+- Agregar archivos a git por nombre, no con `git add .`.
+
+## Plan por fases
+| Fase | Principal | Secundario | Mantenimiento |
+|---|---|---|---|
+| 1 | Inglés | Alemán | — |
+| 2 | Alemán | Ruso | Inglés |
+| 3 | Ruso | Chino | Inglés, alemán |
+| 4 | Chino | — | Inglés, alemán, ruso |
+
+La fase activa la elige el usuario manualmente en Ajustes.
+
+## Tiempo diario (valores de la app, en `src/lib/plan.ts`)
+- **Día mínimo (60 min):** 15 min repaso SRS · 35 min idioma principal · 10 min idioma secundario.
+- **Día completo (150 min):** lo anterior + 60 min de input (series, podcasts, lectura) + 30 min de output (hablar/escribir) en el idioma principal.
+
+## Metas de horas (referencia, editables)
+Referencia del Foreign Service Institute (FSI) de EE. UU., horas de clase para nivel profesional:
+- Alemán: 900 h · Ruso: 1100 h · Chino: 2200 h
+- Inglés: meta editable (sin valor por defecto del FSI).
+Mostrar siempre como "referencia", no como promesa.
+
+## Regla fija: sin IA externa ni servicios de pago
+- **No usar APIs de IA externas ni servicios de pago.** Todo el contenido es estático y viaja dentro de la app.
+- La app debe funcionar **sin conexión**.
+- Voz: solo la del navegador o del sistema. El reconocimiento de voz es **local** por defecto; el del navegador
+  por internet queda detrás de un interruptor apagado, con aviso de que la voz sale del equipo.
+
+## Stack técnico
+- **React + Vite + TypeScript.**
+- **PWA** con `vite-plugin-pwa` (instalable, funciona sin conexión).
+- **Rutas:** `react-router` con `HashRouter` (compatible con GitHub Pages).
+- **Estilos:** CSS simple con variables, modo claro/oscuro. Sin librerías de UI pesadas.
+- **Datos:** `localStorage`, accedido SOLO a través de un módulo `src/lib/storage.ts` con esquema versionado.
+  Ese módulo debe permitir más adelante cambiar a sincronización en la nube sin reescribir los componentes.
+- **Respaldo:** exportar e importar todo el progreso como un archivo JSON.
+- **Despliegue:** GitHub Pages con `.github/workflows/deploy.yml`: cada push a `main` prueba, compila y publica.
+  `base` es `/polyglot-hub/` al compilar y en la vista previa, y `/` en desarrollo.
+- **Pronunciación:** Web Speech API del navegador (`src/lib/speech/`).
+- **Repaso espaciado:** algoritmo FSRS-6 con `ts-fsrs` (licencia MIT). Solo `src/lib/cards/scheduler.ts` conoce la librería.
+
+## Estructura de carpetas
+```
+src/
+  components/   → piezas reutilizables (Timer, ProgressBar, Card, etc.)
+  modules/      → un módulo por función (dashboard, session, settings, technical-reader, ...)
+  lib/          → storage, utilidades de fechas, tipos, speech (voz), scenes (motor de escenas), cards (tarjetas SRS)
+docs/escenas/   → una conversación por archivo JSON; se incluyen todas al compilar
+```
+
+## Escenas (`docs/escenas/*.json`)
+- Agregar un archivo basta para que aparezca en la app. `npm test` revisa que todos estén bien formados.
+- `unit` se numera **de corrido por idioma** (1, 2, 3…), sin reiniciar en cada nivel ni repetirse. `level` (A1, B2…)
+  es una etiqueta aparte. Se muestran como «Unidad 2 · B2» y la lista se ordena por idioma y unidad.
+- En `vocabulary` y `keyPoints`, la clave del texto es el código del idioma de la escena (`"de"`, `"ru"`…).
+- Cada palabra de `vocabulary` puede llevar además `pinyin`, `gender` (`der`, `die`, `das`) y `note`, todos opcionales.
+  En alemán, los sustantivos se escriben con su artículo («der Bauingenieur») y entonces `gender` no hace falta.
+- Cada `choice` lleva 4 opciones y una sola `"correcto"`; `"error"` exige `errorType`
+  (`gramatica`, `trato`, `significado`, `natural`); `"correcto"` y `"rama"` exigen `next`.
+- `accept` (opcional, en una opción): otras frases válidas al hablar o escribir. También valen con el saludo
+  inicial de la opción: si `text` es «Guten Morgen! Ich heiße {nombre}.», sirve «Guten Morgen! Ich bin {nombre}.»
+- **Nunca se escribe un nombre fijo para el usuario: se usa `{nombre}`**, solo dentro de `nodes`. `personalizeScene()` lo
+  sustituye al abrir la escena, antes de mostrar, decir o comparar. Sale de Ajustes; si se omite, es «Alex».
+  Al comparar, las tildes no cuentan: «Jose» vale por «José».
+- **Chino:** si algún día se aceptan respuestas en pinyin, **no quitar las marcas de tono al comparar**: mā, má, mǎ y mà son
+  palabras distintas. Hoy `foldAccents()` (`src/lib/scenes/accents.ts`) las quitaría, porque el pinyin usa letras latinas.
+- En inglés no hace falta poner en `accept` las contracciones: «I'm» y «I am» valen igual. Si al escribir falta el
+  apóstrofo («Im»), se acepta con aviso, como la ß en alemán (`src/lib/scenes/english.ts`).
+
+## Actividades de la sesión (`src/lib/activities.ts`)
+- Cada bloque abre una actividad concreta. `suggestActivity()` es la única que decide cuál; Panel y Sesión solo la muestran.
+  - **Idioma principal, secundario o mantenimiento:** el primer nivel sin terminar, en orden de unidad.
+  - **Escuchar:** un nivel 2 (primero, de escenas pasadas en nivel 1) o input externo con nombre opcional (`material`).
+  - **Hablar y escribir:** niveles 3 y 4 de escenas ya pasadas en nivel 1.
+  - **Con todo terminado** se repite, según `pickReplay()`: más errores en el último intento; si empatan, lo que lleva más
+    tiempo sin practicarse; si siguen empatadas, la unidad más baja.
+- El bloque corre mientras la escena está abierta y se pausa al cerrarla (`useBlockActivity`). Un bloque se completa con
+  varias actividades y genera un solo registro.
+- Un bloque sin contenido lo dice y ofrece registrar el tiempo a mano; «Empezar lo siguiente», en el Panel, se lo salta.
+
+## Tarjetas de repaso (`src/lib/cards/`)
+- Al terminar el nivel 1 de una escena, su vocabulario se vuelve tarjetas. Dos son la misma si coinciden idioma y texto,
+  sin contar mayúsculas ni puntuación. Las borradas dejan una marca para no regresar solas.
+- Cada tarjeta tiene un solo calendario; las preguntas se alternan: reconocer → escuchar → escribir.
+- El historial de repasos es la fuente de verdad: el estado de FSRS se puede recalcular con `replay()`, y así se combinan
+  los repasos de dos equipos. Se guarda en listas cortas porque el navegador da unos 5 MB.
+- Los límites diarios son el total entre todos los idiomas y se deducen del historial, sin contadores guardados.
+- Todo dato nuevo que se guarde necesita subir `SCHEMA_VERSION`, un paso en `migrate()` y una prueba.
+
+## Convenciones
+- **Interfaz en español**; nombres de código (variables, funciones, archivos) en inglés.
+- **Mobile-first**: todo debe verse y usarse bien en pantalla de celular.
+- Componentes pequeños y reutilizables; nada duplicado entre módulos.
+- No agregar dependencias sin explicar por qué hacen falta.
+- Antes de cambios grandes, presentar un plan y esperar aprobación.
+- Al terminar cada tarea, explicar **en español y paso a paso** cómo probarla en la PC y en el celular.
+- Explicar los comandos nuevos en una línea.

@@ -1,0 +1,169 @@
+{
+  "id": "en-b2-01",
+  "language": "en",
+  "level": "B2",
+  "unit": 2,
+  "title": "Site Meeting: Ductwork Delay",
+  "titleEs": "Junta de obra: retraso en los ductos",
+  "goalEs": "Reportar avance con voz pasiva, explicar un retraso con estilo indirecto, negociar con condicionales y suavizar compromisos (hedging) en una junta de obra, como lo haría un profesional en nivel B2.",
+  "characters": [
+    { "id": "laura", "name": "Laura Chen", "roleEs": "Gerente de proyecto del cliente (directa y exigente)", "lang": "en-US", "pitch": 1.1, "rate": 1.0 },
+    { "id": "mike", "name": "Mike Turner", "roleEs": "Encargado del contratista (informal, algo impaciente)", "lang": "en-US", "pitch": 0.8, "rate": 1.0 }
+  ],
+  "keyPoints": [
+    { "en": "About 70% of the ductwork has been installed.", "es": "Voz pasiva en present perfect (has been + participio): lo importante es el trabajo, no quién lo hizo." },
+    { "en": "The grilles are due to be fitted by Thursday.", "es": "«be due to» = estar programado para. Con pasiva: due to be + participio." },
+    { "en": "They told us the fittings had been shipped.", "es": "Estilo indirecto: al reportar algo que resultó falso, el verbo retrocede un tiempo (have been → had been)." },
+    { "en": "If we'd known earlier, we could have rearranged the schedule.", "es": "Tercer condicional: If + had + participio, would/could have + participio. Nunca «would have» después de if." },
+    { "en": "We should be able to have the critical areas inspected.", "es": "Causativo: have + objeto + participio = lograr que otra persona haga algo." },
+    { "en": "Would you mind asking them…? / Provided that…", "es": "«Would you mind» va con -ing. «Provided that» = siempre y cuando." },
+    { "en": "It might be worth… / It's unlikely that…", "es": "Hedging: suavizar opiniones y compromisos sin sonar inseguro. Es clave en el inglés profesional." },
+    { "en": "question ≠ doubt", "es": "Falso amigo: «cualquier duda» se dice «any questions». «Doubt» es desconfianza." }
+  ],
+  "vocabulary": [
+    { "en": "Where do we stand on…?", "es": "¿Cómo vamos con…?" },
+    { "en": "ductwork", "es": "red de ductos" },
+    { "en": "fittings", "es": "conexiones, piezas de unión" },
+    { "en": "warehouse", "es": "almacén, bodega" },
+    { "en": "to ship", "es": "enviar, despachar" },
+    { "en": "to turn out", "es": "resultar (que)" },
+    { "en": "in the first place", "es": "desde el principio" },
+    { "en": "to point fingers", "es": "echar culpas" },
+    { "en": "to catch up", "es": "ponerse al corriente, recuperar el atraso" },
+    { "en": "to hold off", "es": "esperar, posponer" },
+    { "en": "to address (an issue)", "es": "atender, resolver (un problema)" },
+    { "en": "to forward", "es": "reenviar" }
+  ],
+  "start": "n1",
+  "nodes": [
+    {
+      "id": "n1", "type": "line", "speaker": "laura",
+      "text": "Morning, everyone. Let's get started. {nombre}, where do we stand on the exhaust ductwork?",
+      "es": "Buenos días a todos. Empecemos. {nombre}, ¿cómo vamos con los ductos de extracción?",
+      "next": "c1"
+    },
+    {
+      "id": "c1", "type": "choice",
+      "options": [
+        { "text": "About seventy percent of the exhaust ductwork on level two has been installed, and the grilles are due to be fitted by Thursday.", "es": "Ya está instalado cerca del setenta por ciento de los ductos de extracción del nivel dos, y las rejillas están programadas para colocarse a más tardar el jueves.", "result": "correcto", "next": "n2",
+          "accept": ["About seventy percent of the ductwork on level two has been installed, and the grilles are due to be fitted by Thursday."],
+          "explanation": "Correcto: pasiva en present perfect (has been installed) para el avance, y «due to be fitted» para lo programado. Suena a reporte profesional." },
+        { "text": "About seventy percent of the exhaust ductwork has installed, and the grilles are due to fit by Thursday.", "es": "Cerca del setenta por ciento de los ductos se ha instalado solo, y las rejillas están programadas para colocar el jueves.", "result": "error", "errorType": "gramatica",
+          "explanation": "Falta la pasiva. «The ductwork has installed» dice que los ductos instalaron algo, y «due to fit» que las rejillas van a colocar algo. En español el «se» resuelve esto («se instaló»); en inglés necesitas «has been installed» y «due to be fitted»." },
+        { "text": "We are in seventy percent of the ductwork.", "es": "Vamos en el setenta por ciento de los ductos.", "result": "error", "errorType": "natural",
+          "explanation": "Es traducción literal de «vamos en el 70%». En inglés se dice «We're about seventy percent done» o, más formal, con pasiva: «Seventy percent has been installed»." },
+        { "text": "Honestly? It's a mess, but whatever, we'll get there.", "es": "¿Sinceramente? Es un desastre, pero da igual, ya llegaremos.", "result": "error", "errorType": "trato",
+          "explanation": "En una junta con el cliente no se responde así: «whatever» suena a desinterés y no das ningún dato." }
+      ]
+    },
+    {
+      "id": "n2", "type": "line", "speaker": "laura",
+      "text": "Thursday? I thought we'd agreed on Tuesday. What happened?",
+      "es": "¿El jueves? Pensé que habíamos quedado en el martes. ¿Qué pasó?",
+      "next": "c2"
+    },
+    {
+      "id": "c2", "type": "choice",
+      "options": [
+        { "text": "The supplier told us the fittings had been shipped, but it turned out they hadn't even left the warehouse.", "es": "El proveedor nos dijo que las conexiones ya se habían enviado, pero resultó que ni siquiera habían salido del almacén.", "result": "correcto", "next": "n3",
+          "explanation": "Correcto: estilo indirecto con retroceso de tiempos (had been shipped, hadn't left), porque reportas algo que resultó falso." },
+        { "text": "The supplier told us the fittings have been shipped, but it turned out they didn't even leave the warehouse.", "es": "El proveedor nos dijo que las conexiones se han enviado, pero resultó que ni salieron del almacén.", "result": "error", "errorType": "gramatica",
+          "explanation": "Cuando reportas lo que alguien dijo y ya resultó falso, el verbo retrocede un tiempo: «had been shipped» y «hadn't left». Es igual que en español: «nos dijo que ya se habían enviado», no «que se han enviado»." },
+        { "text": "The supplier told us the fittings had been shipped, so everything arrived on time.", "es": "El proveedor nos dijo que las conexiones ya se habían enviado, así que todo llegó a tiempo.", "result": "error", "errorType": "significado",
+          "explanation": "La gramática está bien, pero contradice la situación: si todo llegó a tiempo, no habría retraso." },
+        { "text": "It's not my fault. The supplier messed up.", "es": "No es mi culpa. El proveedor la regó.", "result": "rama", "next": "n2b",
+          "explanation": "Es correcta, pero suena a defensa. Laura no busca culpables, busca hechos." }
+      ]
+    },
+    {
+      "id": "n2b", "type": "line", "speaker": "laura",
+      "text": "I'm not looking for someone to blame, {nombre}. Just tell me what happened.",
+      "es": "No estoy buscando a quién culpar, {nombre}. Solo dime qué pasó.",
+      "next": "c2"
+    },
+    {
+      "id": "n3", "type": "line", "speaker": "mike",
+      "text": "If they'd sent the right order in the first place, we wouldn't be in this mess. Anyway, we could put an extra crew on Saturday.",
+      "es": "Si hubieran mandado el pedido correcto desde el principio, no estaríamos en este lío. En fin, podríamos meter una cuadrilla extra el sábado.",
+      "next": "c3"
+    },
+    {
+      "id": "c3", "type": "choice",
+      "options": [
+        { "text": "That might be worth considering. If we'd known about the delay earlier, we could have rearranged the schedule, but Saturday should help us catch up.", "es": "Vale la pena considerarlo. Si hubiéramos sabido del retraso antes, habríamos podido reacomodar el programa, pero el sábado nos ayudaría a recuperar el atraso.", "result": "correcto", "next": "n4",
+          "explanation": "Correcto: suavizas con «might be worth» y usas el tercer condicional para hablar de un pasado que no ocurrió." },
+        { "text": "If we would have known about the delay earlier, we could rearranged the schedule.", "es": "Si hubiéramos sabido del retraso antes, habríamos podido reacomodar el programa.", "result": "error", "errorType": "gramatica",
+          "explanation": "Dos errores del tercer condicional: después de «if» va «had known», nunca «would have known»; y después de «could» va «have + participio»: «could have rearranged». En español «si hubiéramos» no lleva condicional, y en inglés tampoco." },
+        { "text": "That's an interesting proposal to take into consideration.", "es": "Es una propuesta interesante a tomar en consideración.", "result": "error", "errorType": "natural",
+          "explanation": "Se entiende, pero es calco de «a tomar en consideración» y suena rígido. En inglés natural: «That might be worth considering» o «Let's consider that»." },
+        { "text": "Saturday? Forget it, nobody works on Saturdays.", "es": "¿Sábado? Olvídalo, nadie trabaja en sábado.", "result": "error", "errorType": "trato",
+          "explanation": "Cierras la propuesta de golpe y sin dar razones. En una negociación conviene suavizar y proponer alternativas." }
+      ]
+    },
+    {
+      "id": "n4", "type": "line", "speaker": "laura",
+      "text": "Fine, but I need to report this to the client today. What's the risk to Friday's inspection?",
+      "es": "Está bien, pero hoy tengo que reportarle esto al cliente. ¿Qué tan en riesgo está la inspección del viernes?",
+      "next": "c4"
+    },
+    {
+      "id": "c4", "type": "choice",
+      "options": [
+        { "text": "It's unlikely we'll be fully ready, but if the extra crew is approved, we should be able to have the critical areas inspected on Friday.", "es": "Es poco probable que estemos listos al cien, pero si se aprueba la cuadrilla extra, deberíamos poder lograr que inspeccionen las zonas críticas el viernes.", "result": "correcto", "next": "n5",
+          "explanation": "Correcto: eres honesto sin sonar alarmista («It's unlikely…, but…») y usas el causativo «have the critical areas inspected»." },
+        { "text": "If the extra crew is approved, we should be able to have inspected the critical areas on Friday.", "es": "Si se aprueba la cuadrilla extra, deberíamos poder haber inspeccionado las zonas críticas el viernes.", "result": "error", "errorType": "gramatica",
+          "explanation": "El causativo lleva el objeto en medio: «have + the critical areas + inspected». Con el orden «have inspected the critical areas», la frase dice que tú mismo las habrás inspeccionado." },
+        { "text": "There's no risk at all. We're actually ahead of schedule.", "es": "No hay ningún riesgo. De hecho, vamos adelantados.", "result": "error", "errorType": "significado",
+          "explanation": "Contradice todo lo anterior: vas atrasado. Además, prometerle al cliente algo falso es un riesgo profesional." },
+        { "text": "To be honest, I'd rather not make any promises to the client yet.", "es": "Para ser honesto, preferiría no prometerle nada al cliente todavía.", "result": "rama", "next": "n4b",
+          "explanation": "Es buen inglés de B2 («I'd rather not…»), pero Laura necesita algo concreto para el cliente." }
+      ]
+    },
+    {
+      "id": "n4b", "type": "line", "speaker": "laura",
+      "text": "I understand, but I need something concrete to tell them. Even a rough estimate would help.",
+      "es": "Entiendo, pero necesito algo concreto que decirles. Aunque sea una estimación aproximada ayudaría.",
+      "next": "c4"
+    },
+    {
+      "id": "n5", "type": "line", "speaker": "mike",
+      "text": "The electricians are supposed to start closing the ceilings on Thursday, though.",
+      "es": "Aunque los eléctricos tienen programado empezar a cerrar los plafones el jueves.",
+      "next": "c5"
+    },
+    {
+      "id": "c5", "type": "choice",
+      "options": [
+        { "text": "Would you mind asking them to hold off until Friday afternoon? Provided that our grilles are in by then, they won't lose any time.", "es": "¿Te importaría pedirles que esperen hasta el viernes en la tarde? Siempre y cuando nuestras rejillas ya estén puestas para entonces, no van a perder tiempo.", "result": "correcto", "next": "n6",
+          "explanation": "Correcto: pides un favor con cortesía («Would you mind + -ing») y pones una condición clara («Provided that»)." },
+        { "text": "Would you mind to ask them to hold off until Friday afternoon?", "es": "¿Te importaría pedirles que esperen hasta el viernes en la tarde?", "result": "error", "errorType": "gramatica",
+          "explanation": "Después de «would you mind» va verbo con -ing: «Would you mind asking…?». Pasa lo mismo con enjoy, avoid y suggest." },
+        { "text": "Let them close the ceilings first, and we'll install the grilles afterwards.", "es": "Que cierren los plafones primero y nosotros instalamos las rejillas después.", "result": "error", "errorType": "significado",
+          "explanation": "En la obra no tiene lógica: si cierran el plafón, después habría que abrirlo para colocar las rejillas. Propones retrabajo." },
+        { "text": "Tell the electricians to wait. End of discussion.", "es": "Diles a los eléctricos que esperen. Fin de la discusión.", "result": "error", "errorType": "trato",
+          "explanation": "Suena a orden tajante hacia otro equipo. En B2 se espera negociar, no imponer." }
+      ]
+    },
+    {
+      "id": "n6", "type": "line", "speaker": "laura",
+      "text": "All right. Send me a revised schedule and a short summary I can forward to the client.",
+      "es": "Muy bien. Mándame un programa revisado y un resumen breve que le pueda reenviar al cliente.",
+      "next": "c6"
+    },
+    {
+      "id": "c6", "type": "choice",
+      "options": [
+        { "text": "Will do. I'll have the revised schedule to you by five, and I'll make sure the summary explains what caused the delay and how we're addressing it.", "es": "Hecho. Te hago llegar el programa revisado antes de las cinco, y me aseguro de que el resumen explique qué causó el retraso y cómo lo estamos resolviendo.", "result": "correcto", "next": "end",
+          "accept": ["Will do. I'll send you the revised schedule by five and make sure the summary explains what caused the delay and how we're addressing it."],
+          "explanation": "Correcto: te comprometes con hora concreta y anticipas lo que el cliente va a preguntar." },
+        { "text": "Will do. I'll make sure that the summary explain what caused the delay.", "es": "Hecho. Me aseguro de que el resumen explique qué causó el retraso.", "result": "error", "errorType": "gramatica",
+          "explanation": "En español «que explique» va en subjuntivo, pero en inglés «make sure» va con indicativo normal: «the summary explains», con la -s de tercera persona." },
+        { "text": "Of course. I remain at your disposal for any doubt.", "es": "Claro. Quedo a sus órdenes para cualquier duda.", "result": "error", "errorType": "natural",
+          "explanation": "Calco de «quedo a sus órdenes para cualquier duda». «Doubt» es desconfianza, no pregunta. En inglés: «Let me know if you have any questions»." },
+        { "text": "No worries, I'll sort it out whenever.", "es": "Tranqui, lo arreglo cuando sea.", "result": "error", "errorType": "trato",
+          "explanation": "«Whenever» no es un compromiso. Laura necesita saber cuándo lo vas a mandar." }
+      ]
+    },
+    { "id": "end", "type": "end" }
+  ]
+}

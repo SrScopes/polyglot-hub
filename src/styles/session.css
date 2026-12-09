@@ -1,0 +1,53 @@
+.day-blocks { display: grid; gap: 10px; }
+.day-blocks .row { align-items: flex-start; }
+.day-blocks .hint { flex-shrink: 0; }
+.day-card .button { margin-top: auto; }
+
+.block[data-status='running'] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text), var(--shadow); }
+.block[data-status='done'] { background: transparent; box-shadow: none; }
+.block .row { align-items: flex-start; }
+
+.block-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.block-start .field { flex: 1 1 160px; }
+.block-start .button { flex: 1 1 120px; }
+
+.timer { display: grid; gap: 14px; text-align: center; }
+
+.timer-clock {
+  font: 600 clamp(3.75rem, 20vw, 5.5rem)/1 var(--font-serif);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.timer .button { flex: 1 1 120px; }
+
+.step-offer { display: grid; gap: 12px; }
+.step-offer > div { display: grid; gap: 4px; }
+
+.material,
+.material-form {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.material-log { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.material-log .message { grid-column: 1 / -1; }
+
+.material-option > summary { padding: 10px 0; font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
+.material-option > .material { padding-top: 8px; }
+
+@media (min-width: 600px) {
+  .step-offer { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .material-form { grid-template-columns: minmax(0, 280px) auto; align-items: end; justify-content: start; }
+  .material-form .choices { grid-column: 1 / -1; }
+  .block-start .field { flex: 0 1 280px; }
+  .block-start .button, .timer .button { flex: 0 0 auto; }
+  .timer .actions { justify-content: center; }
+}

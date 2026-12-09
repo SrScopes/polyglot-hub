@@ -1,0 +1,28 @@
+.speak-button { flex-shrink: 0; display: grid; place-items: center; background: var(--surface); }
+
+.speak-button svg,
+.mic-button svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.phrase { display: grid; gap: 2px; }
+
+.voice-list { display: grid; gap: 4px; }
+.voice-list li { display: flex; align-items: center; gap: 12px; }
+.voice-list .choice { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+.install-steps { display: grid; gap: 4px; margin: 0; }
+.install-steps dt { font-weight: 600; }
+.install-steps dd { margin: 0 0 10px; color: var(--text-soft); font-size: 0.9375rem; }
+
+.mic { display: grid; gap: 10px; justify-items: start; }
+.mic-button { min-height: 54px; }
+.mic-button[data-listening='true'] { border-color: var(--danger); background: var(--danger); color: var(--on-danger); }
+.live-text { font: 500 1.125rem/1.4 var(--font-serif); overflow-wrap: anywhere; }
+.mic-options { display: grid; gap: 8px; padding-top: 16px; border-top: 1px solid var(--border); }

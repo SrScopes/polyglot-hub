@@ -1,0 +1,40 @@
+.ring {
+  position: relative;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--ring-size, 64px);
+  height: var(--ring-size, 64px);
+}
+
+.ring svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke-width: 9;
+  transform: rotate(-90deg);
+}
+
+.ring-track { stroke: color-mix(in srgb, var(--language) 20%, var(--surface)); }
+.ring-value { stroke: var(--language); stroke-dasharray: var(--arc) 100; }
+
+.ring-text {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+/* Espacio para 4 puntos fijos, uno por idioma. */
+.day-dots {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  height: 6px;
+}
+
+.day-dots span { width: 6px; height: 6px; border-radius: 50%; }
+.day-dots [data-filled='true'] { background: var(--language); }

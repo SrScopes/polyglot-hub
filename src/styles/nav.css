@@ -1,0 +1,135 @@
+/* Menos de 600 px: barra inferior */
+:root { --nav-height: 64px; }
+
+body { padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom)); }
+
+.nav {
+  position: fixed;
+  z-index: 1;
+  inset: auto 0 0;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
+.nav-brand { display: none; }
+.nav-list { display: flex; }
+.nav-list li { flex: 1; }
+
+.nav-link {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: var(--nav-height);
+  color: var(--text-soft);
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+
+.nav-link:focus-visible { outline-offset: -3px; }
+.nav-link.active { color: var(--text); font-weight: 600; }
+
+.nav-link.active::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  width: 32px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--text);
+}
+
+.nav-link svg {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 599.98px) {
+  .nav-wide-only { display: none; }
+}
+
+/* 600 px o más: columna lateral; hasta 839 px, solo íconos */
+@media (min-width: 600px) {
+  :root { --nav-width: 76px; }
+
+  body { padding-bottom: 0; padding-left: var(--nav-width); }
+
+  .nav {
+    inset: 0 auto 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    width: var(--nav-width);
+    padding: 24px 14px;
+    border: 0;
+    background: var(--ink);
+  }
+
+  .nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 4px;
+    color: #ffffff;
+    font: 600 1.1875rem/1.2 var(--font-serif);
+  }
+
+  .nav-brand span { display: none; }
+  .nav-brand img { border-radius: 10px; box-shadow: 0 0 0 1px rgb(255 255 255 / 16%); }
+  .nav-list { flex-direction: column; gap: 8px; }
+  .nav-list li { flex: none; }
+
+  .nav-link {
+    flex-direction: row;
+    gap: 14px;
+    height: 48px;
+    border-radius: 12px;
+    color: var(--ink-text);
+    font-size: 1rem;
+  }
+
+  .nav-link:hover { background: rgb(255 255 255 / 9%); color: #ffffff; }
+  .nav-link.active { background: var(--ink-active); color: var(--ink-active-text); }
+  .nav-link.active::before { content: none; }
+}
+
+@media (min-width: 600px) and (max-width: 839.98px) {
+  /* El nombre se asoma junto al ícono al pasar el cursor o enfocar con el teclado. */
+  .nav-label {
+    position: absolute;
+    left: calc(100% + 10px);
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: #ffffff;
+    font-size: 0.875rem;
+    font-weight: 500;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 16%);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .nav-link:hover .nav-label,
+  .nav-link:focus-visible .nav-label { opacity: 1; }
+}
+
+/* 840 px o más: barra lateral completa */
+@media (min-width: 840px) {
+  :root { --nav-width: 216px; }
+  .nav { padding: 28px 16px; }
+  .nav-brand span { display: inline; }
+  .nav-link { justify-content: flex-start; padding: 0 14px; }
+}
+
+@media (min-width: 1100px) {
+  :root { --nav-width: 232px; }
+}

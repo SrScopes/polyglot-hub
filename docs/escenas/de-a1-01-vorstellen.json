@@ -1,0 +1,174 @@
+{
+  "id": "de-a1-01",
+  "language": "de",
+  "level": "A1",
+  "unit": 1,
+  "title": "Erster Tag im Deutschkurs",
+  "titleEs": "Primer día en el curso de alemán",
+  "goalEs": "Presentarte: decir tu nombre, de dónde eres y a qué te dedicas, y distinguir cuándo hablar de usted (Sie) y cuándo de tú (du).",
+  "characters": [
+    { "id": "becker", "name": "Frau Becker", "roleEs": "Profesora del curso (te habla de usted)", "lang": "de-DE", "pitch": 1.1, "rate": 0.9 },
+    { "id": "jonas", "name": "Jonas", "roleEs": "Compañero nuevo (te habla de tú)", "lang": "de-DE", "pitch": 0.85, "rate": 0.95 }
+  ],
+  "keyPoints": [
+    { "de": "ich bin · du bist · Sie sind", "es": "Verbo sein (ser/estar): yo soy · tú eres · usted es" },
+    { "de": "ich heiße · du heißt · Sie heißen", "es": "Verbo heißen (llamarse)" },
+    { "de": "Sie / du", "es": "Sie = usted (profesores, desconocidos, trabajo). du = tú (compañeros, amigos)." },
+    { "de": "Ich bin Bauingenieur.", "es": "Las profesiones van sin artículo: no se dice «ein Bauingenieur»." },
+    { "de": "Ich komme aus Mexiko.", "es": "Origen con «aus»; donde vives con «in»: Ich wohne in Mexiko." }
+  ],
+  "vocabulary": [
+    { "de": "Guten Morgen", "es": "Buenos días" },
+    { "de": "heißen", "es": "llamarse" },
+    { "de": "Freut mich", "es": "Mucho gusto" },
+    { "de": "kommen aus", "es": "venir de, ser de" },
+    { "de": "wohnen in", "es": "vivir en" },
+    { "de": "von Beruf", "es": "de profesión" },
+    { "de": "der Bauingenieur", "es": "el ingeniero civil" },
+    { "de": "neu", "es": "nuevo" },
+    { "de": "sprechen", "es": "hablar" },
+    { "de": "lernen", "es": "aprender, estudiar" },
+    { "de": "ein bisschen", "es": "un poco" },
+    { "de": "Bis später", "es": "Hasta luego" }
+  ],
+  "start": "n1",
+  "nodes": [
+    {
+      "id": "n1", "type": "line", "speaker": "becker",
+      "text": "Guten Morgen! Ich bin Frau Becker, Ihre Lehrerin. Wie heißen Sie?",
+      "es": "¡Buenos días! Soy la señora Becker, su profesora. ¿Cómo se llama usted?",
+      "next": "c1"
+    },
+    {
+      "id": "c1", "type": "choice",
+      "options": [
+        { "text": "Guten Morgen! Ich heiße {nombre}.", "es": "¡Buenos días! Me llamo {nombre}.", "result": "correcto", "next": "n2",
+          "accept": ["Ich heiße {nombre}.", "Ich bin {nombre}.", "Mein Name ist {nombre}."],
+          "explanation": "Correcto: saludas y dices tu nombre con «ich heiße»." },
+        { "text": "Ich heißt {nombre}.", "es": "(Yo) se llama {nombre}.", "result": "error", "errorType": "gramatica",
+          "explanation": "Con «ich» el verbo termina en -e: ich heiße. «heißt» es para du o er/sie." },
+        { "text": "Hallo, wie heißt du?", "es": "Hola, ¿cómo te llamas?", "result": "error", "errorType": "trato",
+          "explanation": "Tuteas a tu profesora y además no respondes. A ella se le habla de usted (Sie)." },
+        { "text": "Ich komme aus Mexiko.", "es": "Soy de México.", "result": "error", "errorType": "significado",
+          "explanation": "La frase está bien, pero te preguntó tu nombre, no de dónde eres." }
+      ]
+    },
+    {
+      "id": "n2", "type": "line", "speaker": "becker",
+      "text": "Freut mich, {nombre}. Woher kommen Sie?",
+      "es": "Mucho gusto, {nombre}. ¿De dónde es usted?",
+      "next": "c2"
+    },
+    {
+      "id": "c2", "type": "choice",
+      "options": [
+        { "text": "Ich komme aus Mexiko.", "es": "Soy de México.", "result": "correcto", "next": "n3",
+          "accept": ["Ich bin aus Mexiko."],
+          "explanation": "Correcto: para el origen se usa «kommen aus»." },
+        { "text": "Ich komme in Mexiko.", "es": "Vengo en México.", "result": "error", "errorType": "gramatica",
+          "explanation": "Con «kommen» el origen va con «aus», no con «in»." },
+        { "text": "Woher kommst du?", "es": "¿De dónde eres (tú)?", "result": "error", "errorType": "trato",
+          "explanation": "No respondes y tuteas a la profesora." },
+        { "text": "Ich wohne in Mexiko.", "es": "Vivo en México.", "result": "rama", "next": "n2b",
+          "explanation": "Es correcta, pero dice dónde vives, no de dónde eres. La profesora te vuelve a preguntar." }
+      ]
+    },
+    {
+      "id": "n2b", "type": "line", "speaker": "becker",
+      "text": "Ah, Sie wohnen in Mexiko. Und woher kommen Sie?",
+      "es": "Ah, usted vive en México. ¿Y de dónde es usted?",
+      "next": "c2"
+    },
+    {
+      "id": "n3", "type": "line", "speaker": "becker",
+      "text": "Schön! Und was sind Sie von Beruf?",
+      "es": "¡Qué bien! ¿Y a qué se dedica usted?",
+      "next": "c3"
+    },
+    {
+      "id": "c3", "type": "choice",
+      "options": [
+        { "text": "Ich bin Bauingenieur.", "es": "Soy ingeniero civil.", "result": "correcto", "next": "n4",
+          "explanation": "Correcto: en alemán la profesión va sin artículo." },
+        { "text": "Ich bin ein Bauingenieur.", "es": "Soy un ingeniero civil.", "result": "error", "errorType": "natural",
+          "explanation": "No es un error grave, pero lo natural es sin artículo: Ich bin Bauingenieur." },
+        { "text": "Ich habe Bauingenieur.", "es": "Tengo ingeniero civil.", "result": "error", "errorType": "gramatica",
+          "explanation": "La profesión se dice con «sein» (ich bin), no con «haben» (tener)." },
+        { "text": "Ich arbeite gern.", "es": "Me gusta trabajar.", "result": "error", "errorType": "significado",
+          "explanation": "Está bien dicha, pero no responde a qué te dedicas." }
+      ]
+    },
+    {
+      "id": "n4", "type": "line", "speaker": "becker",
+      "text": "Sehr gut. Das ist Jonas. Er ist auch neu hier.",
+      "es": "Muy bien. Él es Jonas. También es nuevo aquí.",
+      "next": "n4j"
+    },
+    {
+      "id": "n4j", "type": "line", "speaker": "jonas",
+      "text": "Hi! Ich bin Jonas. Und du?",
+      "es": "¡Hola! Soy Jonas. ¿Y tú?",
+      "next": "c4"
+    },
+    {
+      "id": "c4", "type": "choice",
+      "options": [
+        { "text": "Hi Jonas! Ich bin {nombre}.", "es": "¡Hola, Jonas! Soy {nombre}.", "result": "correcto", "next": "n5",
+          "accept": ["Ich heiße {nombre}.", "Ich bin {nombre}."],
+          "explanation": "Correcto: entre compañeros se habla de tú, y «ich bin» sirve para presentarse." },
+        { "text": "Guten Tag, Herr Jonas. Wie heißen Sie?", "es": "Buenas tardes, señor Jonas. ¿Cómo se llama usted?", "result": "error", "errorType": "trato",
+          "explanation": "Demasiado formal con un compañero que te habla de tú. Además, «Herr» va con el apellido, no con el nombre." },
+        { "text": "Ich bist {nombre}.", "es": "Yo eres {nombre}.", "result": "error", "errorType": "gramatica",
+          "explanation": "Con «ich» es «bin»: ich bin. «bist» es para du." },
+        { "text": "Tschüss, Jonas!", "es": "¡Adiós, Jonas!", "result": "error", "errorType": "significado",
+          "explanation": "Te despides cuando apenas te está saludando." }
+      ]
+    },
+    {
+      "id": "n5", "type": "line", "speaker": "jonas",
+      "text": "Freut mich! Sprichst du schon gut Deutsch?",
+      "es": "¡Mucho gusto! ¿Ya hablas bien alemán?",
+      "next": "c5"
+    },
+    {
+      "id": "c5", "type": "choice",
+      "options": [
+        { "text": "Nein, nur ein bisschen. Ich lerne noch.", "es": "No, solo un poco. Todavía estoy aprendiendo.", "result": "correcto", "next": "n6",
+          "accept": ["Nur ein bisschen.", "Nein, nur ein bisschen."],
+          "explanation": "Correcto y natural." },
+        { "text": "Ja, ich spreche sehr gut Deutsch!", "es": "¡Sí, hablo muy bien alemán!", "result": "rama", "next": "n5b",
+          "explanation": "Gramaticalmente correcta… aunque es tu primer día. Jonas te toma la palabra." },
+        { "text": "Nein, ich sprecht nur ein bisschen.", "es": "No, (ustedes) hablan solo un poco.", "result": "error", "errorType": "gramatica",
+          "explanation": "Con «ich» es «spreche». «sprecht» es para ihr (ustedes, informal)." },
+        { "text": "Nein, ich spreche nicht gut Spanisch.", "es": "No, no hablo bien español.", "result": "error", "errorType": "significado",
+          "explanation": "Te preguntó por el alemán, no por el español." }
+      ]
+    },
+    {
+      "id": "n5b", "type": "line", "speaker": "jonas",
+      "text": "Wirklich? Super! Dann kannst du mir helfen!",
+      "es": "¿En serio? ¡Genial! ¡Entonces puedes ayudarme!",
+      "next": "n6"
+    },
+    {
+      "id": "n6", "type": "line", "speaker": "jonas",
+      "text": "Oh, der Kurs beginnt. Bis später!",
+      "es": "Oh, ya empieza el curso. ¡Hasta luego!",
+      "next": "c6"
+    },
+    {
+      "id": "c6", "type": "choice",
+      "options": [
+        { "text": "Bis später, Jonas!", "es": "¡Hasta luego, Jonas!", "result": "correcto", "next": "end",
+          "explanation": "Correcto: te despides de tu compañero." },
+        { "text": "Auf Wiedersehen, Herr Jonas.", "es": "Adiós (formal), señor Jonas.", "result": "error", "errorType": "trato",
+          "explanation": "Demasiado formal con un compañero, y «Herr» va con el apellido." },
+        { "text": "Guten Morgen!", "es": "¡Buenos días!", "result": "error", "errorType": "significado",
+          "explanation": "Es un saludo, no una despedida." },
+        { "text": "Bis später, Frau Becker!", "es": "¡Hasta luego, señora Becker!", "result": "error", "errorType": "significado",
+          "explanation": "Quien se despide es Jonas, no la profesora." }
+      ]
+    },
+    { "id": "end", "type": "end" }
+  ]
+}

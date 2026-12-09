@@ -1,0 +1,165 @@
+import { describe, expect, it } from 'vitest'
+import { activityPath, findNext, pickReplay, suggestActivity } from './activities'
+import type { ActivityContext } from './activities'
+import { addCard } from './cards/cards'
+import { SCENES } from './scenes/library'
+import type { Scene } from './scenes/types'
+import { createDefaultData } from './schema'
+import { pauseBlock, setBlockMaterial, startBlock, startSession } from './session'
+import type { AppData, LanguageId, PhaseId, SceneLevel, SceneRun, SessionBlock } from './types'
+
+const NOW = new Date(2026, 11, 6, 20, 0).getTime()
+const MINUTE = 60_000
+
+const template = SCENES[0] as Scene
+const makeScene = (language: LanguageId, unit: number): Scene => ({ ...template, id: `${language}-${unit}`, language, unit })
+const scenes = [makeScene('en', 1), makeScene('en', 2), makeScene('de', 1)]
+const context: ActivityContext = { scenes, hasVoice: () => true, now: NOW }
+const mute: ActivityContext = { ...context, hasVoice: () => false }
+
+/** Un intento terminado; minute ordena los intentos en el tiempo. */
+function run(sceneId: string, level: SceneLevel, errorCount = 0, minute = 0): SceneRun {
+  return {
+    id: `${sceneId}-${level}-${minute}`,
+    sceneId,
+    level,
+    date: '2026-12-06',
+    finishedAt: new Date(NOW + minute * MINUTE).toISOString(),
+    errors: { gramatica: errorCount, trato: 0, significado: 0, natural: 0 },
+  }
+}
+const finished = (sceneId: string) => ([1, 2, 3, 4] as const).map((level) => run(sceneId, level))
+
+function begin(sceneRuns: SceneRun[] = [], phase: PhaseId = 1): AppData {
+  const data = createDefaultData()
+  return startSession({ ...data, sceneRuns, settings: { ...data.settings, phase } }, 'full', NOW)
+}
+function blockAt(data: AppData, index: number): SessionBlock {
+  const block = data.activeSession?.blocks[index]
+  if (!block) throw new Error(`No existe el bloque ${index}`)
+  return block
+}
+/** Bloques del día completo. */
+const [SRS, MAIN, SECONDARY, INPUT, OUTPUT] = [0, 1, 2, 3, 4] as const
+const suggest = (data: AppData, index: number, where = context) => suggestActivity(data, blockAt(data, index), where)
+const step = (sceneId: string, level: SceneLevel, isReplay = false) => ({ kind: 'scene', scene: { id: sceneId }, level, isReplay })
+
+describe('idioma principal y secundario', () => {
+  it('siguen el orden de unidad y, dentro de ella, el de nivel', () => {
+    expect(suggest(begin(), MAIN)).toMatchObject(step('en-1', 1))
+    expect(suggest(begin([run('en-1', 1)]), MAIN)).toMatchObject(step('en-1', 2))
+    expect(suggest(begin(finished('en-1')), MAIN)).toMatchObject(step('en-2', 1))
+    expect(suggest(begin(finished('en-1')), SECONDARY)).toMatchObject(step('de-1', 1))
+  })
+
+  it('sin voz se saltan el nivel 2', () => {
+    expect(suggest(begin([run('en-1', 1)]), MAIN, mute)).toMatchObject(step('en-1', 3))
+  })
+
+  it('con todo terminado repiten lo que tuvo más errores en el último intento', () => {
+    const runs = [...finished('en-1'), ...finished('en-2'), run('en-2', 3, 4, 5), run('en-1', 4, 9, 1), run('en-1', 4, 1, 6)]
+    expect(suggest(begin(runs), MAIN)).toMatchObject(step('en-2', 3, true))
+    // El último intento es el de fecha mayor, aunque los datos estén en desorden.
+    expect(suggest(begin([...runs].reverse()), MAIN)).toMatchObject(step('en-2', 3, true))
+  })
+
+  it('sin escenas lo dicen', () => {
+    expect(suggest(begin([], 2), SECONDARY)).toMatchObject({ kind: 'empty', reason: 'Aún no hay escenas de ruso en la app.' })
+  })
+})
+
+describe('qué repetir', () => {
+  const candidate = (unit: number, errorCount: number, minute: number) => {
+    const scene = makeScene('en', unit)
+    return { scene, level: 1 as const, lastRun: run(scene.id, 1, errorCount, minute) }
+  }
+  const pickedUnit = (...candidates: ReturnType<typeof candidate>[]) => pickReplay(candidates)?.scene.unit
+
+  it('primero más errores, luego más tiempo sin practicar y luego la unidad más baja', () => {
+    expect(pickedUnit(candidate(1, 1, 0), candidate(2, 3, 9))).toBe(2)
+    expect(pickedUnit(candidate(1, 2, 9), candidate(2, 2, 0))).toBe(2)
+    expect(pickedUnit(candidate(2, 2, 5), candidate(1, 2, 5))).toBe(1)
+    expect(pickReplay([])).toBeNull()
+  })
+})
+
+describe('escuchar', () => {
+  it('propone el nivel 2, primero de escenas ya leídas', () => {
+    expect(suggest(begin(), INPUT)).toMatchObject(step('en-1', 2))
+    expect(suggest(begin([run('en-2', 1)]), INPUT)).toMatchObject(step('en-2', 2))
+  })
+
+  it('sin pendientes pasa a material externo y deja repetir una escena', () => {
+    const all = suggest(begin([run('en-1', 2, 1), run('en-2', 2, 3)]), INPUT)
+    expect(all).toMatchObject({ kind: 'material', option: { scene: { id: 'en-2' }, level: 2, isReplay: true } })
+    expect(suggest(begin(), INPUT, mute)).toEqual({ kind: 'material', option: null })
+  })
+
+  it('a media serie sigue con la serie', () => {
+    let data = begin()
+    const { id } = blockAt(data, INPUT)
+    data = startBlock(setBlockMaterial(data, id, { kind: 'series', name: 'Dark' }), id, NOW)
+    expect(suggest(data, INPUT)).toMatchObject({ kind: 'material', option: { level: 2 } })
+  })
+})
+
+describe('hablar y escribir', () => {
+  it('solo usa escenas pasadas en nivel 1', () => {
+    expect(suggest(begin(), OUTPUT)).toMatchObject({ kind: 'empty', firstStep: { scene: { id: 'en-1' }, level: 1 } })
+    expect(suggest(begin([run('en-2', 1)]), OUTPUT)).toMatchObject(step('en-2', 3))
+    expect(suggest(begin([run('en-2', 1), run('en-2', 3)]), OUTPUT)).toMatchObject(step('en-2', 4))
+  })
+
+  it('con todo terminado repite el nivel 3 o 4 con más errores', () => {
+    const runs = [run('en-1', 1, 9), run('en-1', 3, 1), run('en-1', 4, 2)]
+    expect(suggest(begin(runs), OUTPUT)).toMatchObject(step('en-1', 4, true))
+  })
+})
+
+describe('repaso', () => {
+  const card = (language: LanguageId) =>
+    ({ language, text: 'neu', es: 'nuevo', note: null, pinyin: null, gender: null }) as const
+
+  it('abre el idioma del bloque o, si no tiene tarjetas, el que sí', () => {
+    const german = addCard(begin(), card('de'), NOW)
+    expect(suggest(german, SRS)).toMatchObject({ kind: 'review', scope: 'de' })
+    expect(suggest(addCard(german, card('en'), NOW), SRS)).toMatchObject({ kind: 'review', scope: 'en' })
+    // Ya iniciado no puede cambiar de idioma.
+    expect(suggest(startBlock(german, blockAt(german, SRS).id, NOW), SRS)).toMatchObject({ scope: 'all' })
+  })
+})
+
+describe('lo que sigue en la sesión', () => {
+  it('salta lo que no tiene contenido y dice por qué', () => {
+    const { next, skipped } = findNext(begin(), context)
+    expect(next?.block.title).toBe('Idioma principal')
+    expect(skipped).toEqual([{ title: 'Repaso SRS', reason: 'No hay tarjetas por repasar hoy.' }])
+  })
+
+  it('continúa el último bloque que se pausó', () => {
+    let data = begin()
+    const [first, second] = [blockAt(data, MAIN).id, blockAt(data, SECONDARY).id]
+    data = startBlock(startBlock(data, first, NOW), second, NOW + MINUTE)
+    data = pauseBlock(data, second, NOW + 2 * MINUTE)
+    expect(findNext(data, context).next?.block.id).toBe(second)
+  })
+
+  it('no inventa nada si no queda contenido', () => {
+    const { next, skipped } = findNext(begin([], 3), { ...context, scenes: [] })
+    // Escuchar siempre se puede con material externo.
+    expect(next?.activity.kind).toBe('material')
+    expect(skipped.map(({ title }) => title)).toEqual(['Repaso SRS', 'Idioma principal', 'Idioma secundario'])
+    expect(findNext(createDefaultData(), context)).toEqual({ next: null, skipped: [] })
+  })
+
+  it('en la fase 4 pide elegir el idioma de mantenimiento', () => {
+    const { next } = findNext(begin([], 4), context)
+    expect(next?.activity).toEqual({ kind: 'chooseLanguage' })
+  })
+
+  it('la dirección indica nivel y bloque', () => {
+    const data = begin()
+    expect(activityPath(suggest(data, MAIN), 'b1')).toBe('/scenes/en-1?level=1&block=b1')
+    expect(activityPath(suggest(data, SRS), 'b1')).toBe('/session')
+  })
+})
