@@ -1,6 +1,6 @@
 import { toDateKey } from './dates'
 import { createId } from './id'
-import { createBlocks } from './plan'
+import { createBlocks, currentPhase } from './plan'
 import type { AppData, DayType, LanguageId, Material, SessionBlock, StudyEntry } from './types'
 
 // Funciones puras: reciben los datos y devuelven datos nuevos. Guardarlos es tarea de storage.ts.
@@ -35,7 +35,7 @@ export function startSession(data: AppData, dayType: DayType, now: number): AppD
     activeSession: {
       dayType,
       startedOn: toDateKey(new Date(now)),
-      blocks: createBlocks(data.settings.phase, dayType),
+      blocks: createBlocks(currentPhase(data.plan), dayType),
     },
   }
 }

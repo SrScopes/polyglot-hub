@@ -2,10 +2,10 @@ import { Card } from '../../components/Card'
 import { formatDuration } from '../../lib/format'
 import { DAY_TYPE_NAMES, LANGUAGE_NAMES, planBlocks } from '../../lib/plan'
 import { DAY_TYPES } from '../../lib/types'
-import type { DayType, PhaseId } from '../../lib/types'
+import type { DayType, Phase } from '../../lib/types'
 
 interface DayPickerProps {
-  phase: PhaseId
+  phase: Phase
   onPick: (dayType: DayType) => void
 }
 

@@ -1,6 +1,9 @@
 import { mergeCards } from './cards/merge'
+import { DataFormatError } from './checks'
 import { daysBetween, formatDateTime, toDateKey } from './dates'
-import { createDefaultDevice, DataFormatError, parseAppData } from './schema'
+import { createDefaultDevice } from './defaults'
+import { parseAppData } from './schema'
+import type { ParsedData } from './schema'
 import type { AppData, DateKey, StudyEntry } from './types'
 
 const APP_ID = 'polyglot-hub'
@@ -33,14 +36,15 @@ export function describeLastExport(lastExportAt: string | null, today: DateKey):
   return `Última exportación: hace ${days} ${days === 1 ? 'día' : 'días'}`
 }
 
-/** Momento (epoch ms) de lo último que se registró, terminó, repasó o editó; null = sin actividad. */
-export function lastActivityAt({ entries, sceneRuns, cards }: AppData): number | null {
+/** Momento (epoch ms) de lo último que se registró, terminó, repasó, editó o falló; null = sin actividad. */
+export function lastActivityAt({ entries, sceneRuns, cards, errorLog }: AppData): number | null {
   let latest: number | null = null
   const consider = (ms: number) => {
     if (!Number.isNaN(ms) && (latest === null || ms > latest)) latest = ms
   }
   for (const { createdAt } of entries) consider(Date.parse(createdAt))
   for (const { finishedAt } of sceneRuns) consider(Date.parse(finishedAt))
+  for (const { at } of errorLog) consider(Date.parse(at))
   for (const { updatedAt, reviews } of cards) {
     consider(Date.parse(updatedAt))
     // Los repasos están en orden y en segundos.
@@ -58,7 +62,7 @@ export function oldBackupWarning(current: AppData, backup: AppData): string | nu
   return `Este archivo es más antiguo que tu progreso actual (archivo: ${fileDate} · este dispositivo: ${formatDateTime(here)}). ¿Seguro que quieres continuar?`
 }
 
-export function parseBackup(text: string): AppData {
+export function parseBackup(text: string): ParsedData {
   let content: unknown
   try {
     content = JSON.parse(text)
@@ -68,7 +72,8 @@ export function parseBackup(text: string): AppData {
   if (typeof content !== 'object' || content === null || !('app' in content) || content.app !== APP_ID) {
     throw new DataFormatError('El archivo no es un respaldo de Polyglot Hub.')
   }
-  return withoutDeviceState(parseAppData('data' in content ? content.data : null))
+  const { data, warnings } = parseAppData('data' in content ? content.data : null)
+  return { data: withoutDeviceState(data), warnings }
 }
 
 function findMissing<T extends { id: string }>(current: T[], incoming: T[]): T[] {
@@ -81,8 +86,8 @@ export function findNewEntries(current: AppData, backup: AppData): StudyEntry[] 
 }
 
 /**
- * merge: agrega los registros y escenas que faltan y une los repasos de las tarjetas; conserva los
- * ajustes y la sesión de este dispositivo.
+ * merge: agrega los registros, escenas y errores que faltan y une los repasos de las tarjetas; conserva los
+ * ajustes, el perfil, el plan y la sesión de este dispositivo.
  * replace: deja lo que trae el respaldo. Las voces y el permiso del micrófono siempre son de este equipo.
  */
 export function applyBackup(current: AppData, backup: AppData, mode: ImportMode): AppData {
@@ -91,6 +96,7 @@ export function applyBackup(current: AppData, backup: AppData, mode: ImportMode)
     ...current,
     entries: [...current.entries, ...findNewEntries(current, backup)],
     sceneRuns: [...current.sceneRuns, ...findMissing(current.sceneRuns, backup.sceneRuns)],
+    errorLog: [...current.errorLog, ...findMissing(current.errorLog, backup.errorLog)],
     ...mergeCards(current, backup),
   }
 }

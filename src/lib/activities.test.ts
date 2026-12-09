@@ -6,7 +6,8 @@ import { SCENES } from './scenes/library'
 import type { Scene } from './scenes/types'
 import { createDefaultData } from './schema'
 import { pauseBlock, setBlockMaterial, startBlock, startSession } from './session'
-import type { AppData, LanguageId, PhaseId, SavedMode, SceneMode, SceneRun, SessionBlock } from './types'
+import { SCENE_MODES } from './types'
+import type { AppData, LanguageId, SceneMode, SceneRun, SessionBlock } from './types'
 
 const NOW = new Date(2026, 11, 6, 20, 0).getTime()
 const MINUTE = 60_000
@@ -18,21 +19,21 @@ const context: ActivityContext = { scenes, hasVoice: () => true, now: NOW }
 const mute: ActivityContext = { ...context, hasVoice: () => false }
 
 /** Un intento terminado; minute ordena los intentos en el tiempo. */
-function run(sceneId: string, level: SavedMode, errorCount = 0, minute = 0): SceneRun {
+function run(sceneId: string, mode: SceneMode, errorCount = 0, minute = 0): SceneRun {
   return {
-    id: `${sceneId}-${level}-${minute}`,
+    id: `${sceneId}-${mode}-${minute}`,
     sceneId,
-    level,
+    mode,
     date: '2026-12-06',
     finishedAt: new Date(NOW + minute * MINUTE).toISOString(),
     errors: { gramatica: errorCount, trato: 0, significado: 0, natural: 0 },
   }
 }
-const finished = (sceneId: string) => ([1, 2, 3, 4] as const).map((level) => run(sceneId, level))
+const finished = (sceneId: string) => SCENE_MODES.map((mode) => run(sceneId, mode))
 
-function begin(sceneRuns: SceneRun[] = [], phase: PhaseId = 1): AppData {
+function begin(sceneRuns: SceneRun[] = [], phase = 1): AppData {
   const data = createDefaultData()
-  return startSession({ ...data, sceneRuns, settings: { ...data.settings, phase } }, 'full', NOW)
+  return startSession({ ...data, sceneRuns, plan: { ...data.plan, activePhaseId: `fase-${phase}` } }, 'full', NOW)
 }
 function blockAt(data: AppData, index: number): SessionBlock {
   const block = data.activeSession?.blocks[index]
@@ -47,17 +48,17 @@ const step = (sceneId: string, mode: SceneMode, isReplay = false) => ({ kind: 's
 describe('idioma principal y secundario', () => {
   it('siguen el orden de las escenas y, dentro de cada una, el de los modos', () => {
     expect(suggest(begin(), MAIN)).toMatchObject(step('en-1', 'leer'))
-    expect(suggest(begin([run('en-1', 1)]), MAIN)).toMatchObject(step('en-1', 'escuchar'))
+    expect(suggest(begin([run('en-1', 'leer')]), MAIN)).toMatchObject(step('en-1', 'escuchar'))
     expect(suggest(begin(finished('en-1')), MAIN)).toMatchObject(step('en-2', 'leer'))
     expect(suggest(begin(finished('en-1')), SECONDARY)).toMatchObject(step('de-1', 'leer'))
   })
 
   it('sin voz se saltan el modo Escuchar', () => {
-    expect(suggest(begin([run('en-1', 1)]), MAIN, mute)).toMatchObject(step('en-1', 'hablar'))
+    expect(suggest(begin([run('en-1', 'leer')]), MAIN, mute)).toMatchObject(step('en-1', 'hablar'))
   })
 
   it('con todo terminado repiten lo que tuvo más errores en el último intento', () => {
-    const runs = [...finished('en-1'), ...finished('en-2'), run('en-2', 3, 4, 5), run('en-1', 4, 9, 1), run('en-1', 4, 1, 6)]
+    const runs = [...finished('en-1'), ...finished('en-2'), run('en-2', 'hablar', 4, 5), run('en-1', 'escribir', 9, 1), run('en-1', 'escribir', 1, 6)]
     expect(suggest(begin(runs), MAIN)).toMatchObject(step('en-2', 'hablar', true))
     // El último intento es el de fecha mayor, aunque los datos estén en desorden.
     expect(suggest(begin([...runs].reverse()), MAIN)).toMatchObject(step('en-2', 'hablar', true))
@@ -71,7 +72,7 @@ describe('idioma principal y secundario', () => {
 describe('qué repetir', () => {
   const candidate = (order: number, errorCount: number, minute: number) => {
     const scene = makeScene('en', order)
-    return { scene, mode: 'leer' as const, lastRun: run(scene.id, 1, errorCount, minute) }
+    return { scene, mode: 'leer' as const, lastRun: run(scene.id, 'leer', errorCount, minute) }
   }
   const pickedOrder = (...candidates: ReturnType<typeof candidate>[]) => pickReplay(candidates)?.scene.order
 
@@ -86,11 +87,11 @@ describe('qué repetir', () => {
 describe('escuchar', () => {
   it('propone el modo Escuchar, primero de escenas ya leídas', () => {
     expect(suggest(begin(), INPUT)).toMatchObject(step('en-1', 'escuchar'))
-    expect(suggest(begin([run('en-2', 1)]), INPUT)).toMatchObject(step('en-2', 'escuchar'))
+    expect(suggest(begin([run('en-2', 'leer')]), INPUT)).toMatchObject(step('en-2', 'escuchar'))
   })
 
   it('sin pendientes pasa a material externo y deja repetir una escena', () => {
-    const all = suggest(begin([run('en-1', 2, 1), run('en-2', 2, 3)]), INPUT)
+    const all = suggest(begin([run('en-1', 'escuchar', 1), run('en-2', 'escuchar', 3)]), INPUT)
     expect(all).toMatchObject({ kind: 'material', option: { scene: { id: 'en-2' }, mode: 'escuchar', isReplay: true } })
     expect(suggest(begin(), INPUT, mute)).toEqual({ kind: 'material', option: null })
   })
@@ -106,12 +107,12 @@ describe('escuchar', () => {
 describe('hablar y escribir', () => {
   it('solo usa escenas pasadas en modo Leer', () => {
     expect(suggest(begin(), OUTPUT)).toMatchObject({ kind: 'empty', firstStep: { scene: { id: 'en-1' }, mode: 'leer' } })
-    expect(suggest(begin([run('en-2', 1)]), OUTPUT)).toMatchObject(step('en-2', 'hablar'))
-    expect(suggest(begin([run('en-2', 1), run('en-2', 3)]), OUTPUT)).toMatchObject(step('en-2', 'escribir'))
+    expect(suggest(begin([run('en-2', 'leer')]), OUTPUT)).toMatchObject(step('en-2', 'hablar'))
+    expect(suggest(begin([run('en-2', 'leer'), run('en-2', 'hablar')]), OUTPUT)).toMatchObject(step('en-2', 'escribir'))
   })
 
   it('con todo terminado repite el modo Hablar o Escribir con más errores', () => {
-    const runs = [run('en-1', 1, 9), run('en-1', 3, 1), run('en-1', 4, 2)]
+    const runs = [run('en-1', 'leer', 9), run('en-1', 'hablar', 1), run('en-1', 'escribir', 2)]
     expect(suggest(begin(runs), OUTPUT)).toMatchObject(step('en-1', 'escribir', true))
   })
 })

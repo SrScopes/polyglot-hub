@@ -1,6 +1,16 @@
 import { createId } from './id'
 import { LANGUAGE_IDS } from './types'
-import type { ActivityId, DayType, Goals, LanguageId, Material, MaterialKind, PhaseId, SessionBlock } from './types'
+import type {
+  ActivityId,
+  DayType,
+  Goals,
+  LanguageId,
+  Material,
+  MaterialKind,
+  Phase,
+  SessionBlock,
+  StudyPlan,
+} from './types'
 
 export const LANGUAGE_NAMES: Record<LanguageId, string> = {
   en: 'Inglés',
@@ -35,17 +45,29 @@ export const DAY_TYPE_NAMES: Record<DayType, string> = {
 /** Horas de clase de referencia del FSI. Inglés no tiene valor del FSI. */
 export const FSI_GOALS: Goals = { en: null, de: 900, ru: 1100, zh: 2200 }
 
-export interface Phase {
-  main: LanguageId
-  secondary: LanguageId | null
-  maintenance: LanguageId[]
+/** Plan sugerido. Sin fechas: cada persona pone las suyas o elige la fase a mano. */
+export const SUGGESTED_PHASES: Phase[] = [
+  { id: 'fase-1', name: 'Fase 1', start: null, end: null, main: 'en', secondary: 'de', maintenance: [] },
+  { id: 'fase-2', name: 'Fase 2', start: null, end: null, main: 'de', secondary: 'ru', maintenance: ['en'] },
+  { id: 'fase-3', name: 'Fase 3', start: null, end: null, main: 'ru', secondary: 'zh', maintenance: ['en', 'de'] },
+  { id: 'fase-4', name: 'Fase 4', start: null, end: null, main: 'zh', secondary: null, maintenance: ['en', 'de', 'ru'] },
+]
+
+/** La fase vigente. Es lo único que decide cuál toca: las pantallas no miran activePhaseId por su cuenta. */
+export function currentPhase({ phases, activePhaseId }: StudyPlan): Phase {
+  const phase = phases.find(({ id }) => id === activePhaseId)
+  if (!phase) throw new Error(`El plan no tiene la fase ${activePhaseId}`)
+  return phase
 }
 
-export const PHASES: Record<PhaseId, Phase> = {
-  1: { main: 'en', secondary: 'de', maintenance: [] },
-  2: { main: 'de', secondary: 'ru', maintenance: ['en'] },
-  3: { main: 'ru', secondary: 'zh', maintenance: ['en', 'de'] },
-  4: { main: 'zh', secondary: null, maintenance: ['en', 'de', 'ru'] },
+export function goalsOf({ languages: { en, de, ru, zh } }: StudyPlan): Goals {
+  return { en: en.goalHours, de: de.goalHours, ru: ru.goalHours, zh: zh.goalHours }
+}
+
+export function withGoals(plan: StudyPlan, goals: Goals): StudyPlan {
+  const languages = { ...plan.languages }
+  for (const id of LANGUAGE_IDS) languages[id] = { ...languages[id], goalHours: goals[id] }
+  return { ...plan, languages }
 }
 
 export type LanguageRole = 'main' | 'secondary' | 'maintenance' | 'later'
@@ -57,8 +79,7 @@ export const ROLE_NAMES: Record<LanguageRole, string> = {
   later: 'Más adelante',
 }
 
-export function getRole(phaseId: PhaseId, language: LanguageId): LanguageRole {
-  const phase = PHASES[phaseId]
+export function getRole(phase: Phase, language: LanguageId): LanguageRole {
   if (phase.main === language) return 'main'
   if (phase.secondary === language) return 'secondary'
   return phase.maintenance.includes(language) ? 'maintenance' : 'later'
@@ -66,15 +87,14 @@ export function getRole(phaseId: PhaseId, language: LanguageId): LanguageRole {
 
 const ROLE_ORDER: LanguageRole[] = ['main', 'secondary', 'maintenance', 'later']
 
-export function languagesByRole(phaseId: PhaseId): LanguageId[] {
-  const rank = (language: LanguageId) => ROLE_ORDER.indexOf(getRole(phaseId, language))
+export function languagesByRole(phase: Phase): LanguageId[] {
+  const rank = (language: LanguageId) => ROLE_ORDER.indexOf(getRole(phase, language))
   return [...LANGUAGE_IDS].sort((a, b) => rank(a) - rank(b))
 }
 
 type BlockPlan = Pick<SessionBlock, 'title' | 'activity' | 'plannedMinutes' | 'language' | 'languageOptions'>
 
-export function planBlocks(phaseId: PhaseId, dayType: DayType): BlockPlan[] {
-  const { main, secondary, maintenance } = PHASES[phaseId]
+export function planBlocks({ main, secondary, maintenance }: Phase, dayType: DayType): BlockPlan[] {
   const fixed = (language: LanguageId) => ({ language, languageOptions: [language] })
 
   const blocks: BlockPlan[] = [
@@ -93,8 +113,8 @@ export function planBlocks(phaseId: PhaseId, dayType: DayType): BlockPlan[] {
   return blocks
 }
 
-export function createBlocks(phaseId: PhaseId, dayType: DayType): SessionBlock[] {
-  return planBlocks(phaseId, dayType).map((plan) => ({
+export function createBlocks(phase: Phase, dayType: DayType): SessionBlock[] {
+  return planBlocks(phase, dayType).map((plan) => ({
     ...plan,
     id: createId(),
     status: 'pending',

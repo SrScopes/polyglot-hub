@@ -1,5 +1,5 @@
 import { toDateKey } from './dates'
-import { MAX_ENTRY_MINUTES } from './schema'
+import { MAX_ENTRY_MINUTES } from './checks'
 import { createId } from './id'
 import { findRunningBlock, pauseBlock } from './session'
 import type { AppData, LanguageId, PendingStudyTime, StudyEntry, TimedActivity } from './types'

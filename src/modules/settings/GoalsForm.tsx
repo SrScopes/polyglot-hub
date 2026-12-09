@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Card } from '../../components/Card'
 import { FSI_GOALS, LANGUAGE_NAMES } from '../../lib/plan'
-import { isValidGoal, MAX_GOAL_HOURS } from '../../lib/schema'
+import { isValidGoal, MAX_GOAL_HOURS } from '../../lib/checks'
 import { LANGUAGE_IDS } from '../../lib/types'
 import type { Goals, LanguageId } from '../../lib/types'
 

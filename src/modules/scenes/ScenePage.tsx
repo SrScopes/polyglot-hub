@@ -22,13 +22,13 @@ type View =
 export function ScenePage() {
   const original = findScene(useParams().sceneId)
   const [params] = useSearchParams()
-  const { userName } = useAppData().settings
-  const scene = useMemo(() => original && personalizeScene(original, userName || DEFAULT_NAME), [original, userName])
+  const { name } = useAppData().profile
+  const scene = useMemo(() => original && personalizeScene(original, name || DEFAULT_NAME), [original, name])
   if (!original || !scene) return <Navigate to="/scenes" replace />
   const updatedSearch = updateOldSearch(params)
   if (updatedSearch !== null) return <Navigate to={{ search: updatedSearch }} replace />
   // Se pregunta antes de empezar, para que no corra el tiempo ni suene la primera línea.
-  if (userName === null && usesName(original)) return <NameDialog sceneTitle={original.titleEs} />
+  if (name === null && usesName(original)) return <NameDialog sceneTitle={original.titleEs} />
   const mode = findMode(params.get('modo'))
   return <SceneFlow key={`${scene.id} ${params}`} scene={scene} startMode={mode} blockId={params.get('block')} />
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planBlocks } from './plan'
+import { planBlocks, SUGGESTED_PHASES } from './plan'
 import { createDefaultData } from './schema'
 import {
   endSession,
@@ -13,14 +13,14 @@ import {
   startBlock,
   startSession,
 } from './session'
-import type { AppData, DayType, PhaseId, SessionBlock } from './types'
+import type { AppData, DayType, SessionBlock } from './types'
 
 const MINUTE = 60_000
 const START = new Date(2026, 11, 6, 20, 0).getTime()
 
-function begin(phase: PhaseId = 1, dayType: DayType = 'minimum'): AppData {
+function begin(phase = 1, dayType: DayType = 'minimum'): AppData {
   const data = createDefaultData()
-  return startSession({ ...data, settings: { ...data.settings, phase } }, dayType, START)
+  return startSession({ ...data, plan: { ...data.plan, activePhaseId: `fase-${phase}` } }, dayType, START)
 }
 
 function blockAt(data: AppData, index: number): SessionBlock {
@@ -31,7 +31,7 @@ function blockAt(data: AppData, index: number): SessionBlock {
 
 describe('plan del día', () => {
   it('suma 60 y 150 minutos en todas las fases', () => {
-    for (const phase of [1, 2, 3, 4] as const) {
+    for (const phase of SUGGESTED_PHASES) {
       const total = (dayType: DayType) => planBlocks(phase, dayType).reduce((sum, block) => sum + block.plannedMinutes, 0)
       expect([total('minimum'), total('full')]).toEqual([60, 150])
     }

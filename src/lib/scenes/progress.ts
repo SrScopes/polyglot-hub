@@ -1,29 +1,18 @@
 import { toDateKey } from '../dates'
 import { createId } from '../id'
 import { SCENE_MODES } from '../types'
-import type { AppData, ErrorCounts, SavedMode, SceneMode, SceneRun } from '../types'
+import type { AppData, ErrorCounts, SceneMode, SceneRun } from '../types'
 
 // Funciones puras, como las de session.ts: guardar el resultado es tarea de storage.ts.
 
-const toSavedMode = (mode: SceneMode) => (SCENE_MODES.indexOf(mode) + 1) as SavedMode
-
-export const isRunOf = (run: SceneRun, mode: SceneMode) => run.level === toSavedMode(mode)
-
 export function addSceneRun(
   data: AppData,
-  { sceneId, mode, errors }: { sceneId: string; mode: SceneMode; errors: ErrorCounts },
+  run: { sceneId: string; mode: SceneMode; errors: ErrorCounts },
   now: number,
 ): AppData {
   const date = new Date(now)
-  const run: SceneRun = {
-    id: createId(),
-    sceneId,
-    level: toSavedMode(mode),
-    date: toDateKey(date),
-    finishedAt: date.toISOString(),
-    errors,
-  }
-  return { ...data, sceneRuns: [...data.sceneRuns, run] }
+  const complete: SceneRun = { ...run, id: createId(), date: toDateKey(date), finishedAt: date.toISOString() }
+  return { ...data, sceneRuns: [...data.sceneRuns, complete] }
 }
 
 export function countErrors({ errors }: SceneRun): number {
@@ -36,7 +25,7 @@ export interface ModeProgress {
 }
 
 export function modeProgress(runs: SceneRun[], sceneId: string, mode: SceneMode): ModeProgress {
-  const totals = runs.filter((run) => run.sceneId === sceneId && isRunOf(run, mode)).map(countErrors)
+  const totals = runs.filter((run) => run.sceneId === sceneId && run.mode === mode).map(countErrors)
   return { timesFinished: totals.length, fewestErrors: totals.length > 0 ? Math.min(...totals) : null }
 }
 

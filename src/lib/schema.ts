@@ -1,5 +1,9 @@
+import { asObject, check, DataFormatError, isCount, isOneOf, isText, isValidCardLimit, isValidMinutes } from './checks'
 import { isDateKey } from './dates'
-import { FSI_GOALS } from './plan'
+import { createDefaultDevice, createDefaultPlan, createDefaultProfile, DEFAULT_CARD_LIMITS } from './defaults'
+import { createEmptySummary, readErrorHistory } from './errorLog'
+import { migrate } from './migrations'
+import { parsePlan, parseProfile } from './profile'
 import {
   ACTIVITY_IDS,
   BLOCK_STATUSES,
@@ -10,9 +14,8 @@ import {
   GRADES,
   LANGUAGE_IDS,
   MATERIAL_KINDS,
-  PHASE_IDS,
   QUESTION_TYPES,
-  SAVED_MODES,
+  SCENE_MODES,
   SILENCE_SECONDS,
   THEMES,
   TIMED_ACTIVITIES,
@@ -20,14 +23,12 @@ import {
 import type {
   ActiveSession,
   AppData,
-  CardLimits,
   CardReview,
   CardSchedule,
   DeletedCard,
   DeviceSettings,
   ErrorCounts,
   Flashcard,
-  Goals,
   Material,
   PendingStudyTime,
   SceneRun,
@@ -35,87 +36,34 @@ import type {
   Settings,
   StudyEntry,
 } from './types'
-import { isValidUserName } from './userName'
 
-export const SCHEMA_VERSION = 6
-export const MAX_ENTRY_MINUTES = 24 * 60
-export const MAX_GOAL_HOURS = 20_000
-export const MAX_CARDS_PER_DAY = 999
-
-/** Error con un mensaje en español listo para mostrarse al usuario. */
-export class DataFormatError extends Error {}
-
-export function createDefaultDevice(): DeviceSettings {
-  return {
-    voices: { en: null, de: null, ru: null, zh: null },
-    allowOnlineRecognition: false,
-    silenceSeconds: 3,
-    lastExportAt: null,
-  }
-}
-
-const DEFAULT_CARD_LIMITS: CardLimits = { newPerDay: 10, reviewsPerDay: 100 }
+export const SCHEMA_VERSION = 7
 
 export function createDefaultData(): AppData {
   return {
     schemaVersion: SCHEMA_VERSION,
-    settings: {
-      userName: null,
-      phase: 1,
-      theme: 'auto',
-      goals: { ...FSI_GOALS },
-      cards: { ...DEFAULT_CARD_LIMITS },
-    },
+    settings: { theme: 'auto', cards: { ...DEFAULT_CARD_LIMITS } },
+    profile: createDefaultProfile(),
+    plan: createDefaultPlan(),
     entries: [],
     activeSession: null,
     sceneRuns: [],
     pendingTimes: [],
     cards: [],
     deletedCards: [],
+    errorLog: [],
+    errorSummary: createEmptySummary(),
     device: createDefaultDevice(),
   }
 }
 
-function asObject(value: unknown, what: string): Record<string, unknown> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new DataFormatError(`Falta o está dañada esta parte: ${what}.`)
-  }
-  return value as Record<string, unknown>
-}
-
-function check(condition: boolean, what: string): asserts condition {
-  if (!condition) throw new DataFormatError(`Hay un valor no válido en: ${what}.`)
-}
-
-const isOneOf = <T>(options: readonly T[], value: unknown): value is T => options.includes(value as T)
-const isText = (value: unknown): value is string => typeof value === 'string' && value.length > 0
-const isCount = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value) && value >= 0
-const isIntegerUpTo = (max: number, value: unknown): value is number =>
-  typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= max
-
-export const isValidMinutes = (value: unknown): value is number => isIntegerUpTo(MAX_ENTRY_MINUTES, value)
-export const isValidGoal = (value: unknown): value is number => isIntegerUpTo(MAX_GOAL_HOURS, value)
-/** Cero es válido: sirve para no recibir tarjetas nuevas por un tiempo. */
-export const isValidCardLimit = (value: unknown): value is number =>
-  value === 0 || isIntegerUpTo(MAX_CARDS_PER_DAY, value)
-
 function parseSettings(value: unknown): Settings {
-  const { userName, phase, theme, goals: rawGoals, cards: rawLimits } = asObject(value, 'ajustes')
-  check(userName === null || userName === '' || isValidUserName(userName), 'nombre')
-  check(isOneOf(PHASE_IDS, phase), 'fase')
+  const { theme, cards: rawLimits } = asObject(value, 'ajustes')
   check(isOneOf(THEMES, theme), 'tema')
-  const source = asObject(rawGoals, 'metas')
-  const goals: Goals = { ...FSI_GOALS }
-  for (const language of LANGUAGE_IDS) {
-    const goal = source[language]
-    check(goal === null || isValidGoal(goal), 'metas')
-    goals[language] = goal
-  }
   const { newPerDay, reviewsPerDay } = asObject(rawLimits, 'límites de tarjetas')
   check(isValidCardLimit(newPerDay), 'límites de tarjetas')
   check(isValidCardLimit(reviewsPerDay), 'límites de tarjetas')
-  return { userName, phase, theme, goals, cards: { newPerDay, reviewsPerDay } }
+  return { theme, cards: { newPerDay, reviewsPerDay } }
 }
 
 function parseMaterial(value: unknown, where: string): Material | null {
@@ -197,10 +145,10 @@ function parseSession(value: unknown): ActiveSession | null {
 
 function parseSceneRun(value: unknown, index: number): SceneRun {
   const where = `escena terminada ${index + 1}`
-  const { id, sceneId, level, date, finishedAt, errors: rawErrors } = asObject(value, where)
+  const { id, sceneId, mode, date, finishedAt, errors: rawErrors } = asObject(value, where)
   check(isText(id), where)
   check(isText(sceneId), where)
-  check(isOneOf(SAVED_MODES, level), where)
+  check(isOneOf(SCENE_MODES, mode), where)
   check(isDateKey(date), where)
   check(isText(finishedAt), where)
   const source = asObject(rawErrors, where)
@@ -210,7 +158,7 @@ function parseSceneRun(value: unknown, index: number): SceneRun {
     check(isCount(count), where)
     errors[type] = count
   }
-  return { id, sceneId, level, date, finishedAt, errors }
+  return { id, sceneId, mode, date, finishedAt, errors }
 }
 
 function parseSceneRuns(value: unknown): SceneRun[] {
@@ -323,70 +271,37 @@ function parseDevice(value: unknown): DeviceSettings {
   return { ...device, allowOnlineRecognition, silenceSeconds, lastExportAt }
 }
 
-function withoutMaterial(items: unknown, what: string): unknown[] {
-  check(Array.isArray(items), what)
-  return items.map((item) => ({ ...asObject(item, what), material: null }))
-}
-
-/** Convierte datos de versiones anteriores al formato actual, una versión a la vez. */
-function migrate(original: Record<string, unknown>): Record<string, unknown> {
-  let data = original
-  if (data.schemaVersion === 1) {
-    data = { ...data, sceneRuns: [], pendingSceneTime: null, device: createDefaultDevice(), schemaVersion: 2 }
-  }
-  if (data.schemaVersion === 2) {
-    const { silenceSeconds } = createDefaultDevice()
-    data = { ...data, device: { ...asObject(data.device, 'voces'), silenceSeconds }, schemaVersion: 3 }
-  }
-  if (data.schemaVersion === 3) {
-    const { pendingSceneTime, ...rest } = data
-    data = {
-      ...rest,
-      settings: { ...asObject(data.settings, 'ajustes'), cards: DEFAULT_CARD_LIMITS },
-      pendingTimes: pendingSceneTime ? [{ ...asObject(pendingSceneTime, 'tiempo de escena'), activity: 'scene' }] : [],
-      cards: [],
-      deletedCards: [],
-      schemaVersion: 4,
-    }
-  }
-  if (data.schemaVersion === 4) {
-    const what = 'sesión en curso'
-    const session = data.activeSession === null ? null : asObject(data.activeSession, what)
-    data = {
-      ...data,
-      entries: withoutMaterial(data.entries, 'registros'),
-      activeSession: session && { ...session, blocks: withoutMaterial(session.blocks, what) },
-      schemaVersion: 5,
-    }
-  }
-  if (data.schemaVersion === 5) {
-    data = {
-      ...data,
-      settings: { ...asObject(data.settings, 'ajustes'), userName: null },
-      device: { ...asObject(data.device, 'voces'), lastExportAt: null },
-      schemaVersion: 6,
-    }
-  }
-  return data
+export interface ParsedData {
+  data: AppData
+  /** Lo que se tuvo que descartar, en español y listo para mostrarse; vacío = todo se pudo leer. */
+  warnings: string[]
 }
 
 /** Valida datos de origen desconocido y los deja en la versión actual. */
-export function parseAppData(value: unknown): AppData {
+export function parseAppData(value: unknown): ParsedData {
   const data = migrate(asObject(value, 'datos'))
   const version = data.schemaVersion
   if (typeof version === 'number' && version > SCHEMA_VERSION) {
     throw new DataFormatError('Los datos son de una versión más nueva de la app. Actualízala e inténtalo de nuevo.')
   }
   check(version === SCHEMA_VERSION, 'versión de los datos')
+  const { errorLog, errorSummary, warnings } = readErrorHistory(data.errorLog, data.errorSummary)
   return {
-    schemaVersion: SCHEMA_VERSION,
-    settings: parseSettings(data.settings),
-    entries: parseEntries(data.entries),
-    activeSession: parseSession(data.activeSession),
-    sceneRuns: parseSceneRuns(data.sceneRuns),
-    pendingTimes: parsePendingTimes(data.pendingTimes),
-    cards: parseCards(data.cards),
-    deletedCards: parseDeletedCards(data.deletedCards),
-    device: parseDevice(data.device),
+    data: {
+      schemaVersion: SCHEMA_VERSION,
+      settings: parseSettings(data.settings),
+      profile: parseProfile(data.profile),
+      plan: parsePlan(data.plan),
+      entries: parseEntries(data.entries),
+      activeSession: parseSession(data.activeSession),
+      sceneRuns: parseSceneRuns(data.sceneRuns),
+      pendingTimes: parsePendingTimes(data.pendingTimes),
+      cards: parseCards(data.cards),
+      deletedCards: parseDeletedCards(data.deletedCards),
+      errorLog,
+      errorSummary,
+      device: parseDevice(data.device),
+    },
+    warnings,
   }
 }

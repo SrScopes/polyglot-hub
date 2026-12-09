@@ -25,7 +25,7 @@ Se usa en **PC y celular** (instalable como PWA). No hay cuentas: el progreso de
 | 3 | Ruso | Chino | Inglés, alemán |
 | 4 | Chino | — | Inglés, alemán, ruso |
 
-La fase activa la elige el usuario manualmente en Ajustes.
+La fase activa la elige el usuario manualmente en Ajustes. Solo `currentPhase()` (`src/lib/plan.ts`) decide cuál está vigente.
 
 ## Tiempo diario (valores de la app, en `src/lib/plan.ts`)
 - **Día mínimo (60 min):** 15 min repaso SRS · 35 min idioma principal · 10 min idioma secundario.
@@ -105,7 +105,18 @@ docs/escenas/   → una conversación por archivo JSON; se incluyen todas al com
 - El historial de repasos es la fuente de verdad: el estado de FSRS se puede recalcular con `replay()`, y así se combinan
   los repasos de dos equipos. Se guarda en listas cortas porque el navegador da unos 5 MB.
 - Los límites diarios son el total entre todos los idiomas y se deducen del historial, sin contadores guardados.
-- Todo dato nuevo que se guarde necesita subir `SCHEMA_VERSION`, un paso en `migrate()` y una prueba.
+
+## Datos guardados (versión 7)
+- `settings` (tema, límites de tarjetas) · `profile` (nombre, trato, propósitos, profesión, rutas) · `plan` (configuración por
+  idioma, `weekdayMinutes` de lunes a domingo, fases) · `entries` · `sceneRuns` · `cards` · `errorLog` y `errorSummary` · `device`.
+- Los tipos están en `types.ts`, los valores iniciales en `defaults.ts`, la lectura en `schema.ts`, `profile.ts` y `errorLog.ts`, y
+  las conversiones desde versiones anteriores en `migrations.ts`.
+- Todo dato nuevo que se guarde necesita subir `SCHEMA_VERSION`, un paso en `migrate()` y una prueba con los datos viejos
+  **escritos literalmente**. Cada paso debe dar siempre el mismo resultado: sin ids al azar ni la fecha de hoy.
+- `weekdayMinutes` es la meta total de cada día. Lo no respondido en el perfil y el plan es `null`: no se inventa.
+- **Los errores se leen con tolerancia:** uno dañado se descarta, se cuenta y se avisa (`warnings`), pero nunca impide abrir la
+  app ni importar un respaldo. Lo demás se valida de forma estricta.
+- Al **combinar** un respaldo se une el progreso (los errores, por `id`) y quedan el perfil, el plan y los ajustes de este equipo.
 
 ## Convenciones
 - **Interfaz en español**; nombres de código (variables, funciones, archivos) en inglés.

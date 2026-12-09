@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Card } from '../../components/Card'
-import { isValidCardLimit, MAX_CARDS_PER_DAY } from '../../lib/schema'
+import { isValidCardLimit, MAX_CARDS_PER_DAY } from '../../lib/checks'
 import type { CardLimits } from '../../lib/types'
 
 const FIELDS: { key: keyof CardLimits; label: string }[] = [

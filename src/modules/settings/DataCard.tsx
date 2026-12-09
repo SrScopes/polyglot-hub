@@ -10,8 +10,9 @@ import {
   serializeBackup,
 } from '../../lib/backup'
 import type { ImportMode } from '../../lib/backup'
+import { DataFormatError } from '../../lib/checks'
 import { useAppData } from '../../lib/hooks'
-import { DataFormatError } from '../../lib/schema'
+import type { ParsedData } from '../../lib/schema'
 import { getStore } from '../../lib/storage'
 import type { AppData } from '../../lib/types'
 import { DevicesNote } from './DevicesNote'
@@ -30,7 +31,7 @@ function downloadText(fileName: string, text: string) {
 export function DataCard() {
   const data = useAppData()
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const [backup, setBackup] = useState<AppData | null>(null)
+  const [backup, setBackup] = useState<ParsedData | null>(null)
   const [isErasing, setIsErasing] = useState(false)
   const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null)
 
@@ -102,8 +103,9 @@ export function DataCard() {
       {backup && (
         <ImportDialog
           current={data}
-          backup={backup}
-          onImport={(mode) => importBackup(backup, mode)}
+          backup={backup.data}
+          warnings={backup.warnings}
+          onImport={(mode) => importBackup(backup.data, mode)}
           onCancel={() => setBackup(null)}
         />
       )}
@@ -117,7 +119,7 @@ export function DataCard() {
         >
           <p>
             Se borrarán los registros ({data.entries.length}), las tarjetas con su historial ({data.cards.length}), la
-            sesión en curso, la fase y las metas de este dispositivo. No se puede deshacer: si quieres conservarlos, cancela y exporta un respaldo primero.
+            sesión en curso, tu perfil, tu plan y tus metas de este dispositivo. No se puede deshacer: si quieres conservarlos, cancela y exporta un respaldo primero.
           </p>
         </ConfirmDialog>
       )}

@@ -6,17 +6,17 @@ import { buildQueue, describeQueue } from '../../lib/cards/queue'
 import { formatDate } from '../../lib/dates'
 import { formatClock, formatDuration } from '../../lib/format'
 import { useAppData, useNow } from '../../lib/hooks'
-import { DAY_TYPE_NAMES, PHASES, planBlocks } from '../../lib/plan'
+import { DAY_TYPE_NAMES, planBlocks } from '../../lib/plan'
 import { endSession, remainingMs } from '../../lib/session'
 import { getStore } from '../../lib/storage'
-import type { ActiveSession, BlockStatus, PhaseId, SessionBlock } from '../../lib/types'
+import type { ActiveSession, BlockStatus, Phase, SessionBlock } from '../../lib/types'
 import { useActivities } from '../../lib/useActivities'
 
 const plannedMinutes = (blocks: Pick<SessionBlock, 'plannedMinutes'>[]) =>
   blocks.reduce((total, block) => total + block.plannedMinutes, 0)
 
 interface TodayCardProps {
-  phase: PhaseId
+  phase: Phase
   minutesToday: number
 }
 
@@ -24,7 +24,7 @@ export function TodayCard({ phase, minutesToday }: TodayCardProps) {
   const { activeSession } = useAppData()
   const { preview, openNext } = useActivities()
   const { session, next, skipped } = preview()
-  const { main } = PHASES[phase]
+  const { main } = phase
   const minimum = plannedMinutes(planBlocks(phase, 'minimum'))
   // La vista previa es otra sesión cuando no hay ninguna o la que hay es de otro día.
   const isStarted = session !== null && session === activeSession

@@ -24,7 +24,7 @@ const PROBLEM_MESSAGES: Record<StorageProblem, string> = {
 }
 
 export function App() {
-  const { data, problem } = useStore()
+  const { data, problem, warnings } = useStore()
   const { theme } = data.settings
   useAutoFinish()
   useEffect(() => applyTheme(theme), [theme])
@@ -38,6 +38,11 @@ export function App() {
         {problem && (
           <p className="notice notice-error" role="alert">
             {PROBLEM_MESSAGES[problem]}
+          </p>
+        )}
+        {warnings.length > 0 && (
+          <p className="notice" role="status">
+            {warnings.join(' ')} Lo demás está completo.
           </p>
         )}
         <Routes>

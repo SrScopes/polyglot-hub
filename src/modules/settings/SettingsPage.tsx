@@ -3,17 +3,16 @@ import { Card } from '../../components/Card'
 import { ChoiceGroup } from '../../components/ChoiceGroup'
 import { PageHeader } from '../../components/PageHeader'
 import { useAppData } from '../../lib/hooks'
-import { LANGUAGE_NAMES, PHASES } from '../../lib/plan'
+import { currentPhase, goalsOf, LANGUAGE_NAMES, withGoals } from '../../lib/plan'
+import { setName } from '../../lib/profile'
 import { getStore } from '../../lib/storage'
-import { PHASE_IDS } from '../../lib/types'
-import type { PhaseId, Settings, Theme } from '../../lib/types'
+import type { Phase, Settings, StudyPlan, Theme } from '../../lib/types'
 import { CardLimitsForm } from './CardLimitsForm'
 import { DataCard } from './DataCard'
 import { GoalsForm } from './GoalsForm'
 import { NameForm } from './NameForm'
 
-function describePhase(phaseId: PhaseId): string {
-  const { main, secondary, maintenance } = PHASES[phaseId]
+function describePhase({ main, secondary, maintenance }: Phase): string {
   const parts = [`Principal: ${LANGUAGE_NAMES[main]}`]
   if (secondary) parts.push(`Secundario: ${LANGUAGE_NAMES[secondary]}`)
   if (maintenance.length > 0) {
@@ -29,25 +28,27 @@ const THEME_CHOICES: { value: Theme; label: string }[] = [
 ]
 
 export function SettingsPage() {
-  const { settings, activeSession } = useAppData()
+  const { settings, profile, plan, activeSession } = useAppData()
   const save = (change: Partial<Settings>) =>
     getStore().update((data) => ({ ...data, settings: { ...data.settings, ...change } }))
+  const savePlan = (change: (current: StudyPlan) => StudyPlan) =>
+    getStore().update((data) => ({ ...data, plan: change(data.plan) }))
 
   return (
     <>
       <PageHeader eyebrow="Nombre, fase, metas y respaldo" title="Ajustes" />
-      <NameForm userName={settings.userName} onSave={(userName) => save({ userName })} />
+      <NameForm userName={profile.name} onSave={(name) => getStore().update((data) => setName(data, name))} />
       <Card title="Fase activa">
         <ChoiceGroup
           legend="Fase activa"
           hideLegend
-          value={settings.phase}
-          onChange={(phase) => save({ phase })}
-          choices={PHASE_IDS.map((id) => ({ value: id, label: `Fase ${id}`, detail: describePhase(id) }))}
+          value={currentPhase(plan).id}
+          onChange={(activePhaseId) => savePlan((current) => ({ ...current, activePhaseId }))}
+          choices={plan.phases.map((phase) => ({ value: phase.id, label: phase.name, detail: describePhase(phase) }))}
         />
         {activeSession && <p className="hint">La sesión en curso conserva sus bloques; el cambio aplica a la próxima.</p>}
       </Card>
-      <GoalsForm goals={settings.goals} onSave={(goals) => save({ goals })} />
+      <GoalsForm goals={goalsOf(plan)} onSave={(goals) => savePlan((current) => withGoals(current, goals))} />
       <CardLimitsForm limits={settings.cards} onSave={(cards) => save({ cards })} />
       <Card title="Tema">
         <ChoiceGroup

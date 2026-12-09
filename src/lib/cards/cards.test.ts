@@ -129,8 +129,8 @@ describe('crear, editar y borrar', () => {
   it('reconoce las escenas ya terminadas en modo Leer', () => {
     const errors = { gramatica: 0, trato: 0, significado: 0, natural: 0 }
     const run = { id: 'r', sceneId: 'de-a1-01', date: '2026-12-06', finishedAt: 'x', errors }
-    expect(finishedScenes(SCENES, [{ ...run, level: 2 }])).toEqual([])
-    expect(finishedScenes(SCENES, [{ ...run, level: 1 }])).toEqual([scene])
+    expect(finishedScenes(SCENES, [{ ...run, mode: 'escuchar' }])).toEqual([])
+    expect(finishedScenes(SCENES, [{ ...run, mode: 'leer' }])).toEqual([scene])
   })
 })
 

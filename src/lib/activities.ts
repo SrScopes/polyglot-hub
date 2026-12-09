@@ -2,7 +2,7 @@ import { buildQueue, describeQueue } from './cards/queue'
 import type { CardScope, DayQueue } from './cards/queue'
 import { describeMaterial, LANGUAGE_NAMES } from './plan'
 import { MODES } from './scenes/modes'
-import { countErrors, isRunOf, modeProgress } from './scenes/progress'
+import { countErrors, modeProgress } from './scenes/progress'
 import type { Scene } from './scenes/types'
 import { LANGUAGE_IDS, SCENE_MODES } from './types'
 import type { AppData, LanguageId, SceneMode, SceneRun, SessionBlock } from './types'
@@ -71,7 +71,7 @@ function findReplay(scenes: Scene[], runs: SceneRun[], modes: SceneMode[]): Scen
     modes.flatMap((mode): ReplayCandidate[] => {
       // Al combinar respaldos los intentos quedan en desorden: el último es el de fecha mayor.
       const lastRun = runs
-        .filter((run) => run.sceneId === scene.id && isRunOf(run, mode))
+        .filter((run) => run.sceneId === scene.id && run.mode === mode)
         .reduce<SceneRun | null>((last, run) => (last && last.finishedAt >= run.finishedAt ? last : run), null)
       return lastRun ? [{ scene, mode, lastRun }] : []
     }),

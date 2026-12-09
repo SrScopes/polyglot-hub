@@ -21,12 +21,14 @@ export type StorageProblem = 'damaged' | 'unavailable'
 export interface StoreState {
   data: AppData
   problem: StorageProblem | null
+  /** Lo que se descartó al leer, aunque lo demás esté bien. */
+  warnings: string[]
 }
 
 export function createStore(backend: StorageBackend) {
   const listeners = new Set<() => void>()
   let lastRaw: string | null = null
-  let state: StoreState = { data: createDefaultData(), problem: null }
+  let state: StoreState = { data: createDefaultData(), problem: null, warnings: [] }
 
   function setState(next: StoreState) {
     state = next
@@ -34,13 +36,13 @@ export function createStore(backend: StorageBackend) {
   }
 
   function parse(raw: string | null): StoreState {
-    if (raw === null) return { data: createDefaultData(), problem: null }
+    if (raw === null) return { data: createDefaultData(), problem: null, warnings: [] }
     try {
-      return { data: parseAppData(JSON.parse(raw)), problem: null }
+      return { ...parseAppData(JSON.parse(raw)), problem: null }
     } catch {
       // Copia de lo ilegible antes de empezar de cero, para poder rescatarlo.
       backend.write(DAMAGED_KEY, raw)
-      return { data: createDefaultData(), problem: 'damaged' }
+      return { data: createDefaultData(), problem: 'damaged', warnings: [] }
     }
   }
 
@@ -65,9 +67,9 @@ export function createStore(backend: StorageBackend) {
       const raw = JSON.stringify(data)
       backend.write(STORAGE_KEY, raw)
       lastRaw = raw
-      setState({ data, problem: state.problem === 'unavailable' ? null : state.problem })
+      setState({ ...state, data, problem: state.problem === 'unavailable' ? null : state.problem })
     } catch {
-      setState({ data, problem: 'unavailable' })
+      setState({ ...state, data, problem: 'unavailable' })
     }
   }
 
@@ -76,9 +78,9 @@ export function createStore(backend: StorageBackend) {
       backend.remove(STORAGE_KEY)
       backend.remove(DAMAGED_KEY)
       lastRaw = null
-      setState({ data: createDefaultData(), problem: null })
+      setState({ data: createDefaultData(), problem: null, warnings: [] })
     } catch {
-      setState({ data: createDefaultData(), problem: 'unavailable' })
+      setState({ data: createDefaultData(), problem: 'unavailable', warnings: [] })
     }
   }
 

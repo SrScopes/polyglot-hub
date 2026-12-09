@@ -7,7 +7,7 @@ import { addCard, addSceneCards, finishedScenes } from '../../lib/cards/cards'
 import { buildQueue, describeQueue } from '../../lib/cards/queue'
 import { toDateKey } from '../../lib/dates'
 import { useAppData, useNow } from '../../lib/hooks'
-import { PHASES } from '../../lib/plan'
+import { currentPhase } from '../../lib/plan'
 import { SCENES } from '../../lib/scenes/library'
 import { normalize } from '../../lib/scenes/match'
 import { getStore } from '../../lib/storage'
@@ -25,7 +25,7 @@ const addFinishedScenes = (data: AppData) => addSceneCards(data, finishedScenes(
 
 export function CardsPage() {
   const data = useAppData()
-  const { cards, settings } = data
+  const { cards, settings, plan } = data
   const now = useNow(30_000)
   const today = toDateKey(new Date(now))
   const languages = LANGUAGE_IDS.filter((language) => cards.some((card) => card.language === language))
@@ -90,7 +90,7 @@ export function CardsPage() {
       <details className="card new-card">
         <summary>Nueva tarjeta</summary>
         <CardForm
-          defaultLanguage={scope === 'all' ? PHASES[settings.phase].main : scope}
+          defaultLanguage={scope === 'all' ? currentPhase(plan).main : scope}
           submitLabel="Agregar tarjeta"
           onOpenExisting={openExisting}
           onSave={(content) => {
