@@ -1,5 +1,6 @@
 import { ChoiceGroup } from '../../components/ChoiceGroup'
 import { formatDuration } from '../../lib/format'
+import { useToday } from '../../lib/hooks'
 import type { PhasePlan } from '../../lib/phases'
 import { describePhase, LANGUAGE_NAMES } from '../../lib/plan'
 import { isSamePlan, planOptions, weeklyMinutes } from '../../lib/setup'
@@ -9,7 +10,7 @@ import { isNewPerson } from '../../lib/welcomeDraft'
 import type { StepProps } from './steps'
 
 export function SummaryStep({ answers, data, onChange }: StepProps) {
-  const options = planOptions(data, answers)
+  const options = planOptions(data, answers, useToday())
   const { routeMain, routeSecondary, planChoice } = answers
   const routes = [routeMain, routeSecondary].flatMap((route) => (route ? [ROUTE_NAMES[route]] : []))
   return (
@@ -44,7 +45,7 @@ export function SummaryStep({ answers, data, onChange }: StepProps) {
         />
       )}
       <PhasePreview plan={options[planChoice]} languages={answers.languages} />
-      <p className="hint">Puedes cambiar la fase activa en Ajustes cuando quieras.</p>
+      <p className="hint">Puedes cambiar las fases, sus fechas y tus minutos en Ajustes → Plan cuando quieras.</p>
     </>
   )
 }

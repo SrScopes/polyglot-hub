@@ -19,7 +19,7 @@ export function DashboardPage() {
   const now = useNow(30_000)
   const today = toDateKey(new Date(now))
   const { name } = data.profile
-  const phase = currentPhase(data.plan)
+  const phase = currentPhase(data.plan, today)
   const greeting = greetingFor(new Date(now))
   // Suma también los bloques en curso o en pausa, como si la sesión se cerrara ahora. No guarda nada.
   const { entries } = endSession(data, now)
@@ -34,7 +34,7 @@ export function DashboardPage() {
       {setupPrompt({ data, problem }) && <ProfileNotice />}
       <div className="dashboard">
         <PageHeader eyebrow={`${formatDate(today)} · ${phase.name}`} title={name ? `${greeting}, ${name}` : greeting} />
-        <TodayCard phase={phase} minutesToday={streak.minutesToday} />
+        <TodayCard minutesToday={streak.minutesToday} />
         <StreakCard streak={streak} />
         <section className="languages" aria-labelledby="languages-title">
           <h2 className="visually-hidden" id="languages-title">

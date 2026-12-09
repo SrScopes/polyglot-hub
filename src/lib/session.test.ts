@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { planBlocks, SUGGESTED_PHASES } from './plan'
 import { createDefaultData } from './schema'
 import {
   endSession,
@@ -13,14 +12,15 @@ import {
   startBlock,
   startSession,
 } from './session'
-import type { AppData, DayType, Phase, SessionBlock } from './types'
+import type { AppData, SessionBlock } from './types'
 
 const MINUTE = 60_000
+/** Domingo 6 de diciembre de 2026. */
 const START = new Date(2026, 11, 6, 20, 0).getTime()
 
-function begin(phase = 1, dayType: DayType = 'minimum'): AppData {
+function begin(phase = 1, minutes?: number): AppData {
   const data = createDefaultData()
-  return startSession({ ...data, plan: { ...data.plan, activePhaseId: `fase-${phase}` } }, dayType, START)
+  return startSession({ ...data, plan: { ...data.plan, activePhaseId: `fase-${phase}` } }, START, minutes)
 }
 
 function blockAt(data: AppData, index: number): SessionBlock {
@@ -29,14 +29,7 @@ function blockAt(data: AppData, index: number): SessionBlock {
   return block
 }
 
-describe('plan del día', () => {
-  it('suma 60 y 150 minutos en todas las fases', () => {
-    for (const phase of SUGGESTED_PHASES) {
-      const total = (dayType: DayType) => planBlocks(phase, dayType).reduce((sum, block) => sum + block.plannedMinutes, 0)
-      expect([total('minimum'), total('full')]).toEqual([60, 150])
-    }
-  })
-
+describe('empezar la sesión', () => {
   it('la fase 4 pide elegir el idioma de mantenimiento', () => {
     let data = begin(4)
     const { id } = blockAt(data, 2)
@@ -46,18 +39,25 @@ describe('plan del día', () => {
     expect(blockAt(data, 2)).toMatchObject({ language: 'ru', status: 'running' })
   })
 
-  it('con uno o dos idiomas no pide elegir y el día dura lo mismo', () => {
-    const alone: Phase = { id: 'x', name: 'x', start: null, end: null, main: 'zh', secondary: null, maintenance: [] }
-    const summary = (phase: Phase) => planBlocks(phase, 'minimum').map((block) => [block.language, block.plannedMinutes])
-    expect(summary(alone)).toEqual([
-      ['zh', 15],
-      ['zh', 45],
+  it('usa los minutos de este día de la semana', () => {
+    const data = createDefaultData()
+    // El domingo es el último de la lista.
+    const plan = { ...data.plan, weekdayMinutes: [60, 60, 60, 60, 60, 60, 90] }
+    const session = startSession({ ...data, plan }, START).activeSession
+    expect(session?.blocks.map((block) => [block.title, block.plannedMinutes])).toEqual([
+      ['Repaso SRS', 15],
+      ['Idioma principal', 35],
+      ['Idioma secundario', 10],
+      ['Escuchar', 20],
+      ['Hablar y escribir', 10],
     ])
-    expect(summary({ ...alone, maintenance: ['de'] })).toEqual([
-      ['zh', 15],
-      ['zh', 35],
-      ['de', 10],
-    ])
+  })
+
+  it('en un día de descanso no empieza nada, salvo que se indiquen los minutos', () => {
+    const data = createDefaultData()
+    const rest = { ...data, plan: { ...data.plan, weekdayMinutes: [60, 60, 60, 60, 60, 60, 0] } }
+    expect(startSession(rest, START)).toBe(rest)
+    expect(startSession(rest, START, 60).activeSession?.blocks).toHaveLength(3)
   })
 })
 
@@ -119,7 +119,7 @@ describe('material externo y registro manual', () => {
   const series = { kind: 'series', name: 'Dark' } as const
 
   it('el registro lleva el nombre de lo que se vio', () => {
-    let data = begin(1, 'full')
+    let data = begin(1, 150)
     const { id } = blockAt(data, 3)
     data = startBlock(setBlockMaterial(data, id, series), id, START)
     data = finishBlock(data, id, START + 40 * MINUTE)
@@ -146,18 +146,18 @@ describe('sesión de otro día', () => {
   const TOMORROW = START + 24 * 60 * MINUTE
 
   it('se cierra con sus minutos en su fecha y empieza la de hoy', () => {
-    let data = begin(1, 'full')
+    let data = begin(1, 150)
     const { id } = blockAt(data, 1)
     data = pauseBlock(startBlock(data, id, START), id, START + 12 * MINUTE)
-    data = openTodaySession(data, 'minimum', TOMORROW)
+    data = openTodaySession(data, TOMORROW)
     expect(data.entries).toMatchObject([{ minutes: 12, date: '2026-12-06' }])
-    expect(data.activeSession).toMatchObject({ dayType: 'minimum', startedOn: '2026-12-07' })
+    expect(data.activeSession).toEqual({ startedOn: '2026-12-07', blocks: expect.any(Array) as unknown })
   })
 
   it('no toca la de hoy ni una que sigue corriendo', () => {
     const today = begin()
-    expect(openTodaySession(today, 'full', START + MINUTE)).toBe(today)
+    expect(openTodaySession(today, START + MINUTE, 150)).toBe(today)
     const running = startBlock(today, blockAt(today, 1).id, TOMORROW - MINUTE)
-    expect(openTodaySession(running, 'minimum', TOMORROW)).toBe(running)
+    expect(openTodaySession(running, TOMORROW)).toBe(running)
   })
 })

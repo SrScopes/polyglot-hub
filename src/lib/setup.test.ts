@@ -71,14 +71,14 @@ describe('propuestas', () => {
   })
 
   it('las rutas siguen a los propósitos hasta que la persona las cambia', () => {
-    const studies = withPurposes(createAnswers(newcomer), { purposes: ['estudios'] })
+    const studies = withPurposes(createAnswers(newcomer, TODAY), { purposes: ['estudios'] })
     expect(studies.routeMain).toBe('estudios')
     const own: WelcomeAnswers = { ...studies, routeMain: 'ciencias' }
     expect(withPurposes(own, { purposes: ['viajes'] }).routeMain).toBe('ciencias')
   })
 
   it('la forma de trato sigue a la identidad hasta que la persona la cambia', () => {
-    const woman = withIdentity(createAnswers(newcomer), 'mujer')
+    const woman = withIdentity(createAnswers(newcomer, TODAY), 'mujer')
     expect(woman.address).toBe('femenino')
     expect(withIdentity(woman, 'hombre').address).toBe('masculino')
     expect(withIdentity(woman, 'otro').address).toBe('sin-marcas')
@@ -95,12 +95,12 @@ describe('propuestas', () => {
 })
 
 describe('pantallas', () => {
-  const answers = createAnswers(newcomer)
+  const answers = createAnswers(newcomer, TODAY)
 
   it('una persona nueva no tiene idiomas marcados, y sin ellos se saltan las preguntas por idioma', () => {
     expect(answers.languages).toEqual([])
     expect(stepsFor(answers)).toEqual(['pais', 'perfil', 'proposito', 'idiomas', 'minutos', 'final'])
-    expect(stepsFor(withLanguages(answers, ['ru'], newcomer))).toHaveLength(8)
+    expect(stepsFor(withLanguages(answers, ['ru'], newcomer, TODAY))).toHaveLength(8)
   })
 
   it('los minutos se agrupan según la forma de repartir la semana', () => {
@@ -113,7 +113,7 @@ describe('pantallas', () => {
 
   it('reconoce cómo estaba repartida la semana', () => {
     const patternFor = (weekdayMinutes: number[]) =>
-      createAnswers({ ...migrated, plan: { ...migrated.plan, weekdayMinutes } }).minutesPattern
+      createAnswers({ ...migrated, plan: { ...migrated.plan, weekdayMinutes } }, TODAY).minutesPattern
     expect(patternFor([60, 60, 60, 60, 60, 60, 60])).toBe('igual')
     expect(patternFor([60, 60, 60, 60, 60, 150, 150])).toBe('fin-de-semana')
     expect(patternFor([60, 60, 60, 60, 60, 150, 0])).toBe('por-dia')
@@ -138,7 +138,7 @@ describe('pantallas', () => {
   })
 
   it('al cambiar de pantalla descarta lo que no era válido y conserva lo demás', () => {
-    const draft = { ...createDraft(migrated), step: 'perfil' as const }
+    const draft = { ...createDraft(migrated, TODAY), step: 'perfil' as const }
     const edit = (name: string) => moveTo({ ...draft, current: { ...draft.current, name } }, 'pais', TODAY)
     expect(edit('Ana3').current.name).toBe('Ana')
     expect(edit('Sofía')).toMatchObject({ step: 'pais', entry: { name: 'Sofía' }, current: { name: 'Sofía' } })
@@ -149,17 +149,17 @@ describe('guardar', () => {
   const isReadable = (data: AppData) => expect(parseAppData(JSON.parse(JSON.stringify(data))).data).toEqual(data)
 
   it('sin cambios, el plan de una persona migrada queda idéntico', () => {
-    const saved = applyAnswers(migrated, createAnswers(migrated))
+    const saved = applyAnswers(migrated, createAnswers(migrated, TODAY), TODAY)
     expect(saved).toEqual(dismissSetup(migrated))
-    expect(isSamePlan(planOptions(migrated, createAnswers(migrated)))).toBe(true)
+    expect(isSamePlan(planOptions(migrated, createAnswers(migrated, TODAY), TODAY))).toBe(true)
   })
 
   it('omitir todo deja a una persona nueva con el plan inicial', () => {
-    expect(applyAnswers(newcomer, createAnswers(newcomer))).toEqual(dismissSetup(newcomer))
+    expect(applyAnswers(newcomer, createAnswers(newcomer, TODAY), TODAY)).toEqual(dismissSetup(newcomer))
   })
 
   it('guarda todas las respuestas en un formato que la app puede volver a leer', () => {
-    let answers = withLanguages(createAnswers(newcomer), ['de', 'ru'], newcomer)
+    let answers = withLanguages(createAnswers(newcomer, TODAY), ['de', 'ru'], newcomer, TODAY)
     answers = withPurposes(answers, { purposes: ['trabajo', 'estudios', 'otro'], profession: 26 })
     answers = withIdentity(answers, 'otro')
     const { byLanguage } = answers
@@ -173,7 +173,7 @@ describe('guardar', () => {
         ru: { ...byLanguage.ru, studiedBefore: false, level: 'A1' },
       },
       minutes: ['60', '60', '60', '60', '60', '150', '0'],
-    })
+    }, TODAY)
     isReadable(saved)
     expect(saved.profile).toMatchObject({
       ...{ name: 'José Luis', identity: 'otro', selfDescription: 'no binarie', pronouns: null, purposeOther: 'leer' },
@@ -193,10 +193,10 @@ describe('guardar', () => {
 
   it('descarta los textos de respuestas que ya no aplican', () => {
     const answers: WelcomeAnswers = {
-      ...createAnswers(newcomer),
+      ...createAnswers(newcomer, TODAY),
       ...{ identity: 'mujer', selfDescription: 'x', pronouns: 'x', purposes: ['viajes'], purposeOther: 'x', profession: 26 },
     }
-    expect(applyAnswers(newcomer, answers).profile).toMatchObject({
+    expect(applyAnswers(newcomer, answers, TODAY).profile).toMatchObject({
       ...{ selfDescription: null, pronouns: null, purposeOther: null, profession: null },
     })
   })
@@ -205,15 +205,15 @@ describe('guardar', () => {
     const { plan } = migrated
     const de = { ...plan.languages.de, status: 'en-pausa', currentLevel: 'B1', levelSource: 'examen' } as const
     const data = { ...migrated, plan: { ...plan, languages: { ...plan.languages, de } } }
-    expect(applyAnswers(data, createAnswers(data)).plan.languages.de).toEqual(de)
+    expect(applyAnswers(data, createAnswers(data, TODAY), TODAY).plan.languages.de).toEqual(de)
   })
 })
 
 describe('borrador', () => {
   const draft = {
-    ...createDraft(migrated),
+    ...createDraft(migrated, TODAY),
     step: 'minutos' as const,
-    current: { ...createAnswers(migrated), name: 'Nombre del borrador' },
+    current: { ...createAnswers(migrated, TODAY), name: 'Nombre del borrador' },
   }
 
   function createDraftStore() {

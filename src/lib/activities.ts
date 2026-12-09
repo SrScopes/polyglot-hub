@@ -3,6 +3,7 @@ import type { CardScope, DayQueue } from './cards/queue'
 import { describeMaterial, LANGUAGE_NAMES } from './plan'
 import { MODES } from './scenes/modes'
 import { countErrors, modeProgress } from './scenes/progress'
+import { rankScenes } from './scenes/ranking'
 import type { Scene } from './scenes/types'
 import { LANGUAGE_IDS, SCENE_MODES } from './types'
 import type { AppData, LanguageId, SceneMode, SceneRun, SessionBlock } from './types'
@@ -26,7 +27,7 @@ export type Activity =
   | { kind: 'empty'; reason: string; firstStep: SceneStep | null }
 
 export interface ActivityContext {
-  /** Según su `order` dentro de cada idioma, como en SCENES. */
+  /** Todas las escenas; suggestActivity las ordena según el nivel y las rutas de la persona (rankScenes). */
   scenes: Scene[]
   /** El modo Escuchar es solo audio: sin voz en ese idioma no se propone. */
   hasVoice: (language: LanguageId) => boolean
@@ -102,7 +103,7 @@ export function suggestActivity(data: AppData, block: SessionBlock, context: Act
   if (isExternal && activity !== 'input') return { kind: 'material', option: null }
   if (activity === 'srs') return suggestReview(data, block, language, context.now)
 
-  const scenes = context.scenes.filter((scene) => scene.language === language)
+  const scenes = rankScenes(context.scenes, language, data.profile, data.plan.languages[language].currentLevel)
   const read = scenes.filter((scene) => isFinished(runs, scene, 'leer'))
   const modes = SCENE_MODES.filter((mode) => mode !== 'escuchar' || context.hasVoice(language))
   const listening = modes.filter((mode) => mode === 'escuchar')

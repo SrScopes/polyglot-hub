@@ -1,30 +1,31 @@
 import { PageHeader } from '../../components/PageHeader'
-import { useAppData } from '../../lib/hooks'
-import { currentPhase, LANGUAGE_NAMES } from '../../lib/plan'
+import { useAppData, useToday } from '../../lib/hooks'
+import { currentPhase, dayMinutes, describeToday, todayRoles } from '../../lib/plan'
 import { startSession } from '../../lib/session'
 import { getStore } from '../../lib/storage'
 import { ActiveSessionView } from './ActiveSessionView'
-import { DayPicker } from './DayPicker'
 import { ManualEntryForm } from './ManualEntryForm'
+import { TodayPlan } from './TodayPlan'
 
 export function SessionPage() {
   const { plan, activeSession } = useAppData()
-  const phase = currentPhase(plan)
+  const today = useToday()
+  const phase = currentPhase(plan, today)
+  const roles = todayRoles(plan, today)
+  const minutes = dayMinutes(plan, today)
   return (
     <>
-      <PageHeader
-        eyebrow={`${phase.name} · Principal: ${LANGUAGE_NAMES[phase.main]}`}
-        title="Sesión de estudio"
-      />
+      <PageHeader eyebrow={`${phase.name} · ${describeToday(minutes, roles)}`} title="Sesión de estudio" />
       {activeSession ? (
         <ActiveSessionView session={activeSession} />
       ) : (
-        <DayPicker
-          phase={phase}
-          onPick={(dayType) => getStore().update((data) => startSession(data, dayType, Date.now()))}
+        <TodayPlan
+          roles={roles}
+          minutes={minutes}
+          onStart={(chosen) => getStore().update((data) => startSession(data, Date.now(), chosen))}
         />
       )}
-      <ManualEntryForm defaultLanguage={phase.main} />
+      <ManualEntryForm defaultLanguage={roles?.main ?? phase.main} />
     </>
   )
 }

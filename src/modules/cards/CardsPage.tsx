@@ -90,7 +90,7 @@ export function CardsPage() {
       <details className="card new-card">
         <summary>Nueva tarjeta</summary>
         <CardForm
-          defaultLanguage={scope === 'all' ? currentPhase(plan).main : scope}
+          defaultLanguage={scope === 'all' ? currentPhase(plan, today).main : scope}
           submitLabel="Agregar tarjeta"
           onOpenExisting={openExisting}
           onSave={(content) => {

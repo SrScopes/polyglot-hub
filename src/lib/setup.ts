@@ -71,10 +71,15 @@ export function withPurposes(answers: WelcomeAnswers, change: Partial<RouteAnswe
   return isProposed ? { ...next, ...proposeRoutes(next) } : next
 }
 
-export const withLanguages = (answers: WelcomeAnswers, languages: LanguageId[], data: AppData): WelcomeAnswers => ({
+export const withLanguages = (
+  answers: WelcomeAnswers,
+  languages: LanguageId[],
+  data: AppData,
+  today: DateKey,
+): WelcomeAnswers => ({
   ...answers,
   languages,
-  roles: rolesOf(data.plan, languages.length > 0 ? languages : chosenLanguages(data.plan)),
+  roles: rolesOf(data.plan, languages.length > 0 ? languages : chosenLanguages(data.plan), today),
 })
 
 export const withLanguageAnswers = (
@@ -96,8 +101,11 @@ export const MINUTES_GROUPS: Record<MinutesPattern, number[][]> = {
   'por-dia': [[0], [1], [2], [3], [4], [5], [6]],
 }
 
+/** Minutos de lunes a domingo, tal como se escribieron, y cómo se agrupan. Lo usan la bienvenida y Ajustes → Plan. */
+export type MinutesAnswers = Pick<WelcomeAnswers, 'minutesPattern' | 'minutes'>
+
 /** Al agrupar días, todos toman los minutos del primero del grupo. */
-export function withPattern(answers: WelcomeAnswers, minutesPattern: MinutesPattern): WelcomeAnswers {
+export function withPattern<T extends MinutesAnswers>(answers: T, minutesPattern: MinutesPattern): T {
   const minutes = [...answers.minutes]
   for (const group of MINUTES_GROUPS[minutesPattern]) {
     for (const day of group) minutes[day] = answers.minutes[group[0] ?? day] ?? ''
@@ -108,7 +116,7 @@ export function withPattern(answers: WelcomeAnswers, minutesPattern: MinutesPatt
 const toMinutes = (text: string) => (text.trim() === '' ? null : Number(text))
 
 /** Minutos a la semana; null si falta alguno o no es válido. */
-export function weeklyMinutes({ minutes }: WelcomeAnswers): number | null {
+export function weeklyMinutes({ minutes }: Pick<MinutesAnswers, 'minutes'>): number | null {
   const values = minutes.map(toMinutes)
   return values.every(isValidDayMinutes) ? values.reduce((total, value) => total + value, 0) : null
 }
@@ -168,12 +176,12 @@ export function moveTo(draft: WelcomeDraft, step: WelcomeStep, today: DateKey): 
 }
 
 /** Los dos planes que se ofrecen al final. */
-export function planOptions(data: AppData, answers: WelcomeAnswers): Record<PlanChoice, PhasePlan> {
+export function planOptions(data: AppData, answers: WelcomeAnswers, today: DateKey): Record<PlanChoice, PhasePlan> {
   const languages = answers.languages.length > 0 ? answers.languages : chosenLanguages(data.plan)
   const buildOwn = isNewPerson(data) ? singlePhase : ownPhases
   return {
     sugerido: suggestPhases(answers.roles, languages),
-    propio: buildOwn(data.plan, answers.roles, languages),
+    propio: buildOwn(data.plan, answers.roles, languages, today),
   }
 }
 
@@ -222,7 +230,7 @@ function applyLanguage(plan: LanguagePlan, language: LanguageId, { languages, by
 }
 
 /** Guarda las respuestas, ya validadas, sobre los datos de este momento. */
-export function applyAnswers(data: AppData, answers: WelcomeAnswers): AppData {
+export function applyAnswers(data: AppData, answers: WelcomeAnswers, today: DateKey): AppData {
   const languages = { ...data.plan.languages }
   for (const id of LANGUAGE_IDS) languages[id] = applyLanguage(languages[id], id, answers)
   return {
@@ -231,7 +239,7 @@ export function applyAnswers(data: AppData, answers: WelcomeAnswers): AppData {
     plan: {
       languages,
       weekdayMinutes: answers.minutes.map(Number),
-      ...planOptions(data, answers)[answers.planChoice],
+      ...planOptions(data, answers, today)[answers.planChoice],
     },
   }
 }

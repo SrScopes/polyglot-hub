@@ -7,7 +7,7 @@ const NOW = new Date(2026, 11, 6, 20, 0).getTime()
 const MINUTE = 60_000
 
 const withRunningBlock = (index: number) => {
-  const data = startSession(createDefaultData(), 'minimum', NOW)
+  const data = startSession(createDefaultData(), NOW)
   return startBlock(data, data.activeSession?.blocks[index]?.id ?? '', NOW)
 }
 

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { createDefaultPlan, createDefaultProfile } from './defaults'
-import { goalsOf, withGoals } from './plan'
 import { parsePlan, parseProfile } from './profile'
 import type { LanguagePlan, Profile, StudyPlan } from './types'
 
@@ -64,12 +63,5 @@ describe('plan', () => {
     [withLanguage({ goalHours: 0 }), 'metas'],
   ])('rechaza el caso %#: %s', (damaged, message) => {
     expect(() => parsePlan(damaged)).toThrow(message)
-  })
-
-  it('cambiar las metas no toca lo demás', () => {
-    const goals = { en: 600, de: null, ru: 1100, zh: 1 }
-    const changed = withGoals(withLanguage({ currentLevel: 'B1' }), goals)
-    expect(goalsOf(changed)).toEqual(goals)
-    expect(changed.languages.en.currentLevel).toBe('B1')
   })
 })

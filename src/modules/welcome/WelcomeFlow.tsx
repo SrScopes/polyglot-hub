@@ -72,7 +72,7 @@ export function WelcomeFlow({ initial }: { initial: WelcomeDraft }) {
     void navigate('/', { replace: true })
   }
   const finish = (answers: WelcomeAnswers) => {
-    getStore().update((latest) => applyAnswers(latest, answers))
+    getStore().update((latest) => applyAnswers(latest, answers, today))
     leave()
   }
   const submit = (event: FormEvent) => {
@@ -85,7 +85,7 @@ export function WelcomeFlow({ initial }: { initial: WelcomeDraft }) {
   }
   const quit = () => {
     if (isNew) finish(validAnswers(draft, today))
-    else if (JSON.stringify(current) === JSON.stringify(createAnswers(data))) leave()
+    else if (JSON.stringify(current) === JSON.stringify(createAnswers(data, today))) leave()
     else setIsLeaving(true)
   }
 

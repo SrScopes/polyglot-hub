@@ -5,49 +5,53 @@ import type { NextActivity, NextStep } from '../../lib/activities'
 import { buildQueue, describeQueue } from '../../lib/cards/queue'
 import { formatDate } from '../../lib/dates'
 import { formatClock, formatDuration } from '../../lib/format'
-import { useAppData, useNow } from '../../lib/hooks'
-import { DAY_TYPE_NAMES, planBlocks } from '../../lib/plan'
+import { useAppData, useNow, useToday } from '../../lib/hooks'
+import { CORE_MINUTES, currentPhase, describeToday, todayRoles } from '../../lib/plan'
 import { endSession, remainingMs } from '../../lib/session'
 import { getStore } from '../../lib/storage'
-import type { ActiveSession, BlockStatus, Phase, SessionBlock } from '../../lib/types'
+import type { ActiveSession, BlockStatus, LanguageId, SessionBlock } from '../../lib/types'
 import { useActivities } from '../../lib/useActivities'
 
 const plannedMinutes = (blocks: Pick<SessionBlock, 'plannedMinutes'>[]) =>
   blocks.reduce((total, block) => total + block.plannedMinutes, 0)
 
 interface TodayCardProps {
-  phase: Phase
   minutesToday: number
 }
 
-export function TodayCard({ phase, minutesToday }: TodayCardProps) {
-  const { activeSession } = useAppData()
+export function TodayCard({ minutesToday }: TodayCardProps) {
+  const { activeSession, plan } = useAppData()
+  const today = useToday()
   const { preview, openNext } = useActivities()
   const { session, next, skipped } = preview()
-  const { main } = phase
-  const minimum = plannedMinutes(planBlocks(phase, 'minimum'))
+  const roles = todayRoles(plan, today)
+  const main = roles?.main ?? currentPhase(plan, today).main
+  // Sin vista previa es día de descanso: no hay sesión que proponer.
+  if (!session) return <RestDay main={main} minutesToday={minutesToday} onStudy={() => openNext(CORE_MINUTES)} />
+
+  const goal = plannedMinutes(session.blocks)
   // La vista previa es otra sesión cuando no hay ninguna o la que hay es de otro día.
-  const isStarted = session !== null && session === activeSession
+  const isStarted = session === activeSession
 
   return (
     <section className="card today" data-language={main} aria-labelledby="today-title">
       <h2 className="eyebrow" id="today-title">
-        Lo de hoy
+        {describeToday(goal, roles)}
       </h2>
       <ProgressRing
-        ratio={minutesToday / minimum}
+        ratio={minutesToday / goal}
         language={main}
-        label="Avance del día mínimo"
-        valueText={`${minutesToday} de ${minimum} min`}
+        label="Avance de la meta de hoy"
+        valueText={`${minutesToday} de ${goal} min`}
       >
         <strong>{minutesToday}</strong>
-        <span>de {minimum} min</span>
+        <span>de {goal} min</span>
       </ProgressRing>
       <div className="today-text">
         <p className="today-title">{next ? next.block.title : 'No queda nada pendiente'}</p>
         {next && <p>{describeActivity(next)}</p>}
         <p className="today-detail">
-          {isStarted ? <SessionProgress session={session} next={next} /> : describeDay(minutesToday, minimum)}
+          {isStarted ? <SessionProgress session={session} next={next} /> : describeDay(minutesToday, goal)}
         </p>
         <SkippedNote skipped={skipped} />
         {activeSession && !isStarted && (
@@ -67,21 +71,14 @@ export function TodayCard({ phase, minutesToday }: TodayCardProps) {
             Finalizar sesión
           </button>
         ) : (
-          <button type="button" className="button button-primary" onClick={() => openNext('minimum')}>
+          <button type="button" className="button button-primary" onClick={() => openNext()}>
             {!next ? 'Ver la sesión' : next.block.status === 'running' ? 'Volver a la actividad' : 'Empezar lo siguiente'}
           </button>
         )}
-        {isStarted ? (
-          next && (
-            <Link to="/session" className="button">
-              Ver la sesión
-            </Link>
-          )
-        ) : (
-          <button type="button" className="button" onClick={() => openNext('full')}>
-            {DAY_TYPE_NAMES.full}
-            <span className="button-note">{formatDuration(plannedMinutes(planBlocks(phase, 'full')))}</span>
-          </button>
+        {isStarted && next && (
+          <Link to="/session" className="button">
+            Ver la sesión
+          </Link>
         )}
       </div>
       <CardsToday />
@@ -89,11 +86,44 @@ export function TodayCard({ phase, minutesToday }: TodayCardProps) {
   )
 }
 
-function describeDay(minutesToday: number, minimum: number): string {
-  const missing = minimum - minutesToday
-  if (missing <= 0) return 'Día mínimo cumplido. Lo que estudies ahora es tiempo extra.'
-  if (minutesToday > 0) return `Te faltan ${formatDuration(missing)} para el día mínimo.`
-  return `El día mínimo dura ${formatDuration(minimum)}. Puedes pausar cuando quieras.`
+interface RestDayProps {
+  main: LanguageId
+  minutesToday: number
+  onStudy: () => void
+}
+
+function RestDay({ main, minutesToday, onStudy }: RestDayProps) {
+  return (
+    <section className="card today" data-language={main} aria-labelledby="today-title">
+      <h2 className="eyebrow" id="today-title">
+        {describeToday(0, null)}
+      </h2>
+      <ProgressRing ratio={minutesToday > 0 ? 1 : 0} language={main} label="Minutos de hoy" valueText={`${minutesToday} min`}>
+        <strong>{minutesToday}</strong>
+        <span>min hoy</span>
+      </ProgressRing>
+      <div className="today-text">
+        <p className="today-title">Hoy es día de descanso</p>
+        <p className="today-detail">
+          Si quieres estudiar de todos modos, la sesión dura {formatDuration(CORE_MINUTES)}. Tus días se cambian en
+          Ajustes → Plan.
+        </p>
+      </div>
+      <div className="actions">
+        <button type="button" className="button" onClick={onStudy}>
+          Estudiar de todos modos
+        </button>
+      </div>
+      <CardsToday />
+    </section>
+  )
+}
+
+function describeDay(minutesToday: number, goal: number): string {
+  const missing = goal - minutesToday
+  if (missing <= 0) return 'Meta de hoy cumplida. Lo que estudies ahora es tiempo extra.'
+  if (minutesToday > 0) return `Te faltan ${formatDuration(missing)} para la meta de hoy.`
+  return `Hoy son ${formatDuration(goal)}. Puedes pausar cuando quieras.`
 }
 
 function SessionProgress({ session, next }: { session: ActiveSession; next: NextActivity | null }) {

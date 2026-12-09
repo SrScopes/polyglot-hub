@@ -8,7 +8,6 @@ import {
   ACTIVITY_IDS,
   BLOCK_STATUSES,
   CARD_PHASES,
-  DAY_TYPES,
   ERROR_TYPES,
   GENDERS,
   GRADES,
@@ -136,11 +135,11 @@ function parseBlock(value: unknown): SessionBlock {
 
 function parseSession(value: unknown): ActiveSession | null {
   if (value === null) return null
-  const { dayType, startedOn, blocks } = asObject(value, 'sesión en curso')
-  check(isOneOf(DAY_TYPES, dayType), 'sesión en curso')
+  // Un dayType que haya quedado de antes (día mínimo o completo) se descarta: los bloques ya tienen sus minutos.
+  const { startedOn, blocks } = asObject(value, 'sesión en curso')
   check(isDateKey(startedOn), 'sesión en curso')
   check(Array.isArray(blocks), 'sesión en curso')
-  return { dayType, startedOn, blocks: blocks.map(parseBlock) }
+  return { startedOn, blocks: blocks.map(parseBlock) }
 }
 
 function parseSceneRun(value: unknown, index: number): SceneRun {

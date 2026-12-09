@@ -13,9 +13,6 @@ export type ActivityId = (typeof ACTIVITY_IDS)[number]
 export const THEMES = ['auto', 'light', 'dark'] as const
 export type Theme = (typeof THEMES)[number]
 
-export const DAY_TYPES = ['minimum', 'full'] as const
-export type DayType = (typeof DAY_TYPES)[number]
-
 /** Fecha local del usuario en formato YYYY-MM-DD. */
 export type DateKey = string
 /** Mes en formato YYYY-MM. */
@@ -164,8 +161,8 @@ export interface SessionBlock {
   material: Material | null
 }
 
+/** Cada bloque guarda sus minutos: cambiar el plan no toca una sesión ya empezada. */
 export interface ActiveSession {
-  dayType: DayType
   startedOn: DateKey
   blocks: SessionBlock[]
 }

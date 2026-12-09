@@ -2,14 +2,13 @@ import { Link } from 'react-router'
 import { Card } from '../../components/Card'
 import { ChoiceGroup } from '../../components/ChoiceGroup'
 import { PageHeader } from '../../components/PageHeader'
-import { useAppData } from '../../lib/hooks'
-import { currentPhase, describePhase, goalsOf, withGoals } from '../../lib/plan'
+import { useAppData, useToday } from '../../lib/hooks'
+import { currentPhase, describePhase } from '../../lib/plan'
 import { setName } from '../../lib/profile'
 import { getStore } from '../../lib/storage'
-import type { Settings, StudyPlan, Theme } from '../../lib/types'
+import type { Settings, Theme } from '../../lib/types'
 import { CardLimitsForm } from './CardLimitsForm'
 import { DataCard } from './DataCard'
-import { GoalsForm } from './GoalsForm'
 import { NameForm } from './NameForm'
 
 const THEME_CHOICES: { value: Theme; label: string }[] = [
@@ -19,11 +18,10 @@ const THEME_CHOICES: { value: Theme; label: string }[] = [
 ]
 
 export function SettingsPage() {
-  const { settings, profile, plan, activeSession } = useAppData()
+  const { settings, profile, plan } = useAppData()
+  const phase = currentPhase(plan, useToday())
   const save = (change: Partial<Settings>) =>
     getStore().update((data) => ({ ...data, settings: { ...data.settings, ...change } }))
-  const savePlan = (change: (current: StudyPlan) => StudyPlan) =>
-    getStore().update((data) => ({ ...data, plan: change(data.plan) }))
 
   return (
     <>
@@ -39,17 +37,18 @@ export function SettingsPage() {
           </Link>
         </div>
       </Card>
-      <Card title="Fase activa">
-        <ChoiceGroup
-          legend="Fase activa"
-          hideLegend
-          value={currentPhase(plan).id}
-          onChange={(activePhaseId) => savePlan((current) => ({ ...current, activePhaseId }))}
-          choices={plan.phases.map((phase) => ({ value: phase.id, label: phase.name, detail: describePhase(phase) }))}
-        />
-        {activeSession && <p className="hint">La sesión en curso conserva sus bloques; el cambio aplica a la próxima.</p>}
+      <Card title="Plan">
+        <p>
+          <strong>{phase.name}</strong>
+          <span className="choice-detail">{describePhase(phase)}</span>
+        </p>
+        <p className="hint">Minutos por día, fases, idiomas en pausa y metas.</p>
+        <div className="actions">
+          <Link to="/settings/plan" className="button">
+            Editar el plan
+          </Link>
+        </div>
       </Card>
-      <GoalsForm goals={goalsOf(plan)} onSave={(goals) => savePlan((current) => withGoals(current, goals))} />
       <CardLimitsForm limits={settings.cards} onSave={(cards) => save({ cards })} />
       <Card title="Tema">
         <ChoiceGroup

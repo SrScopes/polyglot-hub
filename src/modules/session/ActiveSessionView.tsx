@@ -3,7 +3,6 @@ import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { formatDate } from '../../lib/dates'
 import { formatDuration } from '../../lib/format'
 import { useToday } from '../../lib/hooks'
-import { DAY_TYPE_NAMES } from '../../lib/plan'
 import { endSession } from '../../lib/session'
 import { getStore } from '../../lib/storage'
 import type { ActiveSession } from '../../lib/types'
@@ -12,10 +11,11 @@ import { BlockItem } from './BlockItem'
 export function ActiveSessionView({ session }: { session: ActiveSession }) {
   const [isConfirming, setIsConfirming] = useState(false)
   const today = useToday()
-  const { blocks, dayType, startedOn } = session
+  const { blocks, startedOn } = session
   const doneCount = blocks.filter((block) => block.status === 'done').length
   const isComplete = doneCount === blocks.length
   const loggedMinutes = blocks.reduce((total, block) => total + block.loggedMinutes, 0)
+  const plannedMinutes = blocks.reduce((total, block) => total + block.plannedMinutes, 0)
 
   const end = () => getStore().update((data) => endSession(data, Date.now()))
 
@@ -23,7 +23,9 @@ export function ActiveSessionView({ session }: { session: ActiveSession }) {
     <>
       <div className="row session-summary">
         <p>
-          <strong>{DAY_TYPE_NAMES[dayType]}</strong>
+          <strong>
+            {startedOn === today ? 'Sesión de hoy' : 'Sesión'} · {formatDuration(plannedMinutes)}
+          </strong>
           {startedOn !== today && <span className="choice-detail">Iniciada el {formatDate(startedOn)}</span>}
         </p>
         <p className="hint" role="status">

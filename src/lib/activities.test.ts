@@ -33,7 +33,7 @@ const finished = (sceneId: string) => SCENE_MODES.map((mode) => run(sceneId, mod
 
 function begin(sceneRuns: SceneRun[] = [], phase = 1): AppData {
   const data = createDefaultData()
-  return startSession({ ...data, sceneRuns, plan: { ...data.plan, activePhaseId: `fase-${phase}` } }, 'full', NOW)
+  return startSession({ ...data, sceneRuns, plan: { ...data.plan, activePhaseId: `fase-${phase}` } }, NOW, 150)
 }
 function blockAt(data: AppData, index: number): SessionBlock {
   const block = data.activeSession?.blocks[index]
@@ -66,6 +66,21 @@ describe('idioma principal y secundario', () => {
 
   it('sin escenas lo dicen', () => {
     expect(suggest(begin([], 2), SECONDARY)).toMatchObject({ kind: 'empty', reason: 'Aún no hay escenas de ruso en la app.' })
+  })
+
+  it('proponen primero las de su nivel y su ruta principal', () => {
+    const byRoute = [
+      { ...makeScene('en', 1), level: 'B1', route: 'estudios' },
+      { ...makeScene('en', 2), level: 'B2', route: 'ingenieria-construccion' },
+      { ...makeScene('en', 3), level: 'B1', route: 'ingenieria-construccion' },
+    ] satisfies Scene[]
+    const data = begin()
+    const profiled: AppData = {
+      ...data,
+      profile: { ...data.profile, routeMain: 'ingenieria-construccion', routeSecondary: 'estudios' },
+      plan: { ...data.plan, languages: { ...data.plan.languages, en: { ...data.plan.languages.en, currentLevel: 'B1' } } },
+    }
+    expect(suggest(profiled, MAIN, { ...context, scenes: byRoute })).toMatchObject(step('en-3', 'leer'))
   })
 })
 

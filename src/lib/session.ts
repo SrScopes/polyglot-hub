@@ -1,7 +1,7 @@
 import { toDateKey } from './dates'
 import { createId } from './id'
-import { createBlocks, currentPhase } from './plan'
-import type { AppData, DayType, LanguageId, Material, SessionBlock, StudyEntry } from './types'
+import { createBlocks, dayMinutes, todayRoles } from './plan'
+import type { AppData, LanguageId, Material, SessionBlock, StudyEntry } from './types'
 
 // Funciones puras: reciben los datos y devuelven datos nuevos. Guardarlos es tarea de storage.ts.
 
@@ -28,25 +28,25 @@ export function findRunningBlock(data: AppData): SessionBlock | undefined {
   return data.activeSession?.blocks.find((block) => block.status === 'running')
 }
 
-export function startSession(data: AppData, dayType: DayType, now: number): AppData {
+/**
+ * Empieza la sesión de hoy con los minutos de este día de la semana, o con los que se indiquen (un día de
+ * descanso que se quiere estudiar). Sin minutos no hay sesión.
+ */
+export function startSession(data: AppData, now: number, minutes?: number): AppData {
   if (data.activeSession) return data
-  return {
-    ...data,
-    activeSession: {
-      dayType,
-      startedOn: toDateKey(new Date(now)),
-      blocks: createBlocks(currentPhase(data.plan), dayType),
-    },
-  }
+  const today = toDateKey(new Date(now))
+  const blocks = createBlocks(todayRoles(data.plan, today), minutes ?? dayMinutes(data.plan, today))
+  if (blocks.length === 0) return data
+  return { ...data, activeSession: { startedOn: today, blocks } }
 }
 
 /**
  * Deja abierta la sesión de hoy. Si quedó una de otro día sin nada corriendo, antes la cierra: sus
  * minutos se registran en su fecha, en vez de pasar a hoy al reanudar un bloque.
  */
-export function openTodaySession(data: AppData, dayType: DayType, now: number): AppData {
+export function openTodaySession(data: AppData, now: number, minutes?: number): AppData {
   const isOld = data.activeSession !== null && data.activeSession.startedOn !== toDateKey(new Date(now))
-  return startSession(isOld && !findRunningBlock(data) ? endSession(data, now) : data, dayType, now)
+  return startSession(isOld && !findRunningBlock(data) ? endSession(data, now) : data, now, minutes)
 }
 
 function mapBlocks(data: AppData, change: (block: SessionBlock) => SessionBlock): AppData {

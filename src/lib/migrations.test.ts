@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { applyBackup, parseBackup, serializeBackup } from './backup'
-import { currentPhase, planBlocks } from './plan'
+import { currentPhase, planBlocks, todayRoles } from './plan'
 import { createDefaultData, parseAppData } from './schema'
 import { createStore, STORAGE_KEY } from './storage'
 
@@ -90,7 +90,8 @@ const expected = {
     activePhaseId: 'fase-2',
   },
   entries: version5.entries,
-  activeSession: version5.activeSession,
+  // Sin el tipo de día: los bloques ya guardan sus minutos.
+  activeSession: { startedOn: '2026-12-06', blocks: [{ ...block, material: null }] },
   sceneRuns: ['leer', 'escuchar', 'hablar', 'escribir'].map(newRun),
   pendingTimes: version4.pendingTimes,
   cards: [card],
@@ -122,9 +123,10 @@ describe('abrir datos de versiones anteriores', () => {
   it('la 6 conserva todo y deja aplicado el mismo plan', () => {
     const data = dataOf(version6)
     expect(data).toEqual(expected)
-    const phase = currentPhase(data.plan)
+    const phase = currentPhase(data.plan, '2026-12-06')
     expect(phase).toMatchObject({ main: 'de', secondary: 'ru', maintenance: ['en'] })
-    expect(planBlocks(phase, 'full').map(({ language: id, plannedMinutes }) => [id, plannedMinutes])).toEqual([
+    const roles = todayRoles(data.plan, '2026-12-06')
+    expect(planBlocks(roles, 150).map(({ language: id, plannedMinutes }) => [id, plannedMinutes])).toEqual([
       ['de', 15],
       ['de', 35],
       ['ru', 10],
@@ -172,6 +174,10 @@ describe('abrir datos de versiones anteriores', () => {
     const saved = JSON.parse(values.get(STORAGE_KEY) ?? '')
     expect(saved).toEqual({ ...expected, settings: { ...expected.settings, theme: 'light' } })
     expect(dataOf(saved)).toEqual(saved)
+  })
+
+  it('una 7 que todavía guarda el tipo de día se abre sin él y con su sesión', () => {
+    expect(dataOf({ ...expected, activeSession: version5.activeSession })).toEqual(expected)
   })
 
   it('rechaza las que están dañadas', () => {

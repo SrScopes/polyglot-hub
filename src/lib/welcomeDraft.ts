@@ -6,7 +6,7 @@ import type { LanguageRole } from './plan'
 import { PROFESSIONS, PURPOSE_IDS, ROUTE_IDS } from './studyRoutes'
 import type { PurposeId, RouteId } from './studyRoutes'
 import { ADDRESS_FORMS, AGE_RANGES, CEFR_LEVELS, IDENTITIES, LANGUAGE_IDS, PRACTICE_FORMS } from './types'
-import type { AddressForm, AgeRange, AppData, CefrLevel, Identity, LanguageId, PracticeForms } from './types'
+import type { AddressForm, AgeRange, AppData, CefrLevel, DateKey, Identity, LanguageId, PracticeForms } from './types'
 
 // Respuestas de la bienvenida antes de guardarlas. Viven en una clave aparte (storage.ts), fuera de AppData:
 // no tocan los datos reales ni viajan en los respaldos.
@@ -72,14 +72,14 @@ export interface WelcomeDraft {
 /** true = todavía no tiene un plan suyo, solo el inicial. */
 export const isNewPerson = ({ profile }: AppData) => profile.setup === 'pendiente'
 
-function patternOf(minutes: string[]): MinutesPattern {
+export function patternOf(minutes: string[]): MinutesPattern {
   const isSame = (days: string[]) => new Set(days).size === 1
   if (isSame(minutes)) return 'igual'
   return isSame(minutes.slice(0, 5)) && isSame(minutes.slice(5)) ? 'fin-de-semana' : 'por-dia'
 }
 
 /** Las respuestas prellenadas con lo que ya se sabe de la persona. */
-export function createAnswers(data: AppData): WelcomeAnswers {
+export function createAnswers(data: AppData, today: DateKey): WelcomeAnswers {
   const { profile, plan } = data
   const languages = chosenLanguages(plan)
   const answersOf = (id: LanguageId): LanguageAnswers => {
@@ -108,7 +108,7 @@ export function createAnswers(data: AppData): WelcomeAnswers {
     routeSecondary: profile.routeSecondary,
     // El plan inicial trae los cuatro activos, pero una persona nueva todavía no ha elegido ninguno.
     languages: isNewPerson(data) ? [] : languages,
-    roles: rolesOf(plan, languages),
+    roles: rolesOf(plan, languages, today),
     byLanguage: { en: answersOf('en'), de: answersOf('de'), ru: answersOf('ru'), zh: answersOf('zh') },
     minutesPattern: patternOf(minutes),
     minutes,
@@ -116,8 +116,8 @@ export function createAnswers(data: AppData): WelcomeAnswers {
   }
 }
 
-export function createDraft(data: AppData): WelcomeDraft {
-  const answers = createAnswers(data)
+export function createDraft(data: AppData, today: DateKey): WelcomeDraft {
+  const answers = createAnswers(data, today)
   return { step: 'pais', entry: answers, current: answers }
 }
 

@@ -15,6 +15,7 @@ import { ScenePage } from './modules/scenes/ScenePage'
 import { ScenesPage } from './modules/scenes/ScenesPage'
 import { SessionPage } from './modules/session/SessionPage'
 import { SettingsPage } from './modules/settings/SettingsPage'
+import { PlanPage } from './modules/settings/PlanPage'
 import { VoicesPage } from './modules/settings/VoicesPage'
 import { WelcomePage } from './modules/welcome/WelcomePage'
 
@@ -64,6 +65,7 @@ export function App() {
           <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/settings/voices" element={<VoicesPage />} />
+          <Route path="/settings/plan" element={<PlanPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

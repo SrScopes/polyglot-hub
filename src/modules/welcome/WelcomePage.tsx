@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Card } from '../../components/Card'
+import { toDateKey } from '../../lib/dates'
 import { getStore } from '../../lib/storage'
 import { createDraft } from '../../lib/welcomeDraft'
 import { STEPS } from './steps'
@@ -9,12 +10,13 @@ import { WelcomeFlow } from './WelcomeFlow'
 export function WelcomePage() {
   const { getState, readDraft, clearDraft } = getStore()
   const [saved] = useState(readDraft)
-  const [draft, setDraft] = useState(() => (saved ? null : createDraft(getState().data)))
+  const createNew = () => createDraft(getState().data, toDateKey(new Date()))
+  const [draft, setDraft] = useState(() => (saved ? null : createNew()))
   if (draft) return <WelcomeFlow initial={draft} />
 
   const restart = () => {
     clearDraft()
-    setDraft(createDraft(getState().data))
+    setDraft(createNew())
   }
   return (
     <div className="welcome">

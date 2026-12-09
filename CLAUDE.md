@@ -25,11 +25,17 @@ Se usa en **PC y celular** (instalable como PWA). No hay cuentas: el progreso de
 | 3 | Ruso | Chino | Inglés, alemán |
 | 4 | Chino | — | Inglés, alemán, ruso |
 
-La fase activa la elige el usuario manualmente en Ajustes. Solo `currentPhase()` (`src/lib/plan.ts`) decide cuál está vigente.
+Una fase con fechas manda en esos días; los demás días manda la elegida a mano (`activePhaseId`). Solo `currentPhase()`
+(`src/lib/plan.ts`) decide cuál está vigente. Se editan en Ajustes → Plan (`/settings/plan`).
 
-## Tiempo diario (valores de la app, en `src/lib/plan.ts`)
-- **Día mínimo (60 min):** 15 min repaso SRS · 35 min idioma principal · 10 min idioma secundario.
-- **Día completo (150 min):** lo anterior + 60 min de input (series, podcasts, lectura) + 30 min de output (hablar/escribir) en el idioma principal.
+## Tiempo diario (`src/lib/plan.ts`)
+- La sesión usa `weekdayMinutes` del día de la semana: la **meta total** del día. 0 = descanso, con opción de estudiar 60 min.
+- `splitMinutes()` reparte: hasta 60 min, 15 repaso · 35 principal · 10 secundario (sin tercer bloque, 15 · 45); lo que pase
+  de 60, a Escuchar y Hablar y escribir en 2 : 1. Con 60 y 150 da los antiguos día mínimo y día completo.
+- Días cortos: menos de 10 min, solo tarjetas; de 10 a 19, tarjetas 5 y el resto al principal. Ningún bloque dura menos de
+  5 min: su tiempo pasa al principal (primero desaparece el secundario). Los minutos siempre suman el total.
+- Entran los idiomas de la fase vigente que estén activos y ya hayan empezado (`todayRoles()`); si el principal no entra,
+  sube el secundario. Ya no existe la elección entre día mínimo y completo (`dayType`).
 
 ## Metas de horas (referencia, editables)
 Referencia del Foreign Service Institute (FSI) de EE. UU., horas de clase para nivel profesional:
@@ -89,7 +95,9 @@ docs/escenas/   → una conversación por archivo JSON; se incluyen todas al com
 
 ## Actividades de la sesión (`src/lib/activities.ts`)
 - Cada bloque abre una actividad concreta. `suggestActivity()` es la única que decide cuál; Panel y Sesión solo la muestran.
-  - **Idioma principal, secundario o mantenimiento:** el primer modo sin terminar, según el `order` de las escenas.
+  - **Idioma principal, secundario o mantenimiento:** el primer modo sin terminar, en el orden de `rankScenes()`
+    (`src/lib/scenes/ranking.ts`): su nivel, luego los de arriba y al final los de abajo; dentro, ruta principal,
+    secundaria, general y otras; luego `order`.
   - **Escuchar:** el modo Escuchar (primero, de escenas pasadas en modo Leer) o input externo con nombre opcional (`material`).
   - **Hablar y escribir:** los modos Hablar y Escribir de escenas ya pasadas en modo Leer.
   - **Con todo terminado** se repite, según `pickReplay()`: más errores en el último intento; si empatan, lo que lleva más

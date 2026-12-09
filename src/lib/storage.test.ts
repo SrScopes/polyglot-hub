@@ -37,7 +37,7 @@ describe('almacenamiento', () => {
     const backend = createMemoryBackend()
     const store = createStore(backend)
     store.update(addMinutes(20))
-    store.update((data) => startSession(data, 'full', NOW.getTime()))
+    store.update((data) => startSession(data, NOW.getTime(), 150))
     store.update((data) => startBlock(data, data.activeSession?.blocks[0]?.id ?? '', NOW.getTime()))
     store.update((data) =>
       setBlockMaterial(data, data.activeSession?.blocks[0]?.id ?? '', { kind: 'series', name: 'Dark' }),

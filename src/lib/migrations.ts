@@ -15,15 +15,21 @@ function mapObjects(items: unknown, what: string, change: (item: Json) => Json):
 
 const withoutMaterial = (items: unknown, what: string) => mapObjects(items, what, (item) => ({ ...item, material: null }))
 
-/** Nombre, fase y metas salen de los ajustes; los modos de las escenas dejan de ser números. */
+/**
+ * Nombre, fase y metas salen de los ajustes; los modos de las escenas dejan de ser números y la sesión en curso
+ * deja el tipo de día: sus bloques ya guardan sus minutos.
+ */
 function toVersion7(data: Json): Json {
   const { userName, phase, goals: rawGoals, ...settings } = asObject(data.settings, 'ajustes')
   const goals = asObject(rawGoals, 'metas')
   const plan = createDefaultPlan()
   const languages = LANGUAGE_IDS.map((id) => [id, { ...plan.languages[id], goalHours: goals[id] }])
+  const session = data.activeSession === null ? null : asObject(data.activeSession, 'sesión en curso')
+  const { dayType: _dayType, ...activeSession } = session ?? {}
   return {
     ...data,
     settings,
+    activeSession: session && activeSession,
     profile: { ...createDefaultProfile(), name: userName, setup: 'sugerida' },
     plan: { ...plan, languages: Object.fromEntries(languages), activePhaseId: `fase-${String(phase)}` },
     sceneRuns: mapObjects(data.sceneRuns, 'escenas terminadas', ({ level, ...run }) => ({
