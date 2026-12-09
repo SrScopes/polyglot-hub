@@ -178,7 +178,7 @@ describe('aviso de archivo viejo', () => {
 
   it('avisa con las dos fechas si el archivo es más antiguo', () => {
     expect(plain(oldBackupWarning(study(at(7)), study(at(5, 9))))).toBe(
-      'Este archivo es más antiguo que tu progreso actual (archivo: 5 dic 2026, 9:05 a.m. · este dispositivo: 7 dic 2026, 8:05 p.m.). ¿Seguro que quieres continuar?',
+      'Este archivo es más antiguo que tu progreso actual (archivo: 5 dic 2026, 9:05 a.m. · este dispositivo: 7 dic 2026, 8:05 p.m.). ¿Quieres continuar de todos modos?',
     )
     expect(oldBackupWarning(study(at(7)), createDefaultData())).toContain('(archivo: sin actividad ·')
   })

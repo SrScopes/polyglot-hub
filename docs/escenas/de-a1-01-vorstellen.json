@@ -16,7 +16,7 @@
     { "de": "ich bin · du bist · Sie sind", "es": "Verbo sein (ser/estar): yo soy · tú eres · usted es" },
     { "de": "ich heiße · du heißt · Sie heißen", "es": "Verbo heißen (llamarse)" },
     { "de": "Sie / du", "es": "Sie = usted (profesores, desconocidos, trabajo). du = tú (compañeros, amigos)." },
-    { "de": "Ich bin Bauingenieur.", "es": "Las profesiones van sin artículo: no se dice «ein Bauingenieur»." },
+    { "de": "Ich bin Bauingenieur.", "es": "Las profesiones van sin artículo: no se dice «ein Bauingenieur». En femenino: Ich bin Bauingenieurin." },
     { "de": "Ich komme aus Mexiko.", "es": "Origen con «aus»; donde vives con «in»: Ich wohne in Mexiko." }
   ],
   "vocabulary": [
@@ -26,7 +26,7 @@
     { "de": "kommen aus", "es": "venir de, ser de" },
     { "de": "wohnen in", "es": "vivir en" },
     { "de": "von Beruf", "es": "de profesión" },
-    { "de": "der Bauingenieur", "es": "el ingeniero civil" },
+    { "de": "der Bauingenieur", "es": "el ingeniero civil", "note": "Femenino: die Bauingenieurin" },
     { "de": "neu", "es": "nuevo" },
     { "de": "sprechen", "es": "hablar" },
     { "de": "lernen", "es": "aprender, estudiar" },
@@ -91,6 +91,7 @@
       "id": "c3", "type": "choice",
       "options": [
         { "text": "Ich bin Bauingenieur.", "es": "Soy ingeniero civil.", "result": "correcto", "next": "n4",
+          "accept": ["Ich bin Bauingenieurin."],
           "explanation": "Correcto: en alemán la profesión va sin artículo." },
         { "text": "Ich bin ein Bauingenieur.", "es": "Soy un ingeniero civil.", "result": "error", "errorType": "natural",
           "explanation": "No es un error grave, pero lo natural es sin artículo: Ich bin Bauingenieur." },

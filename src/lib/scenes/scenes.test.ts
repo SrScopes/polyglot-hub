@@ -179,6 +179,11 @@ describe('respuesta escrita', () => {
     }
   })
 
+  it('acepta la profesión en femenino, al escribir y al hablar', () => {
+    expect(write('c3', 'ich bin bauingenieurin')).toMatchObject({ kind: 'match', index: correctIndex, phrase: 'Ich bin Bauingenieurin.' })
+    expect(matchSpoken(getChoice('c3'), ['ich bin bauingenieurin'], 'de')).toEqual({ index: 0, phrase: 'Ich bin Bauingenieurin.' })
+  })
+
   it('devuelve la frase bien escrita, con sus mayúsculas', () => {
     expect(write('c1', 'guten morgen ich bin marta')).toMatchObject({ phrase: 'Guten Morgen! Ich bin Marta.' })
     expect(matchSpoken(getChoice('c1'), ['mein name ist marte'], 'de')).toEqual({ index: 0, phrase: 'Mein Name ist Marta.' })

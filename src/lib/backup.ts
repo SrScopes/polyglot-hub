@@ -59,7 +59,7 @@ export function oldBackupWarning(current: AppData, backup: AppData): string | nu
   const inFile = lastActivityAt(backup)
   if (here === null || (inFile !== null && inFile >= here)) return null
   const fileDate = inFile === null ? 'sin actividad' : formatDateTime(inFile)
-  return `Este archivo es más antiguo que tu progreso actual (archivo: ${fileDate} · este dispositivo: ${formatDateTime(here)}). ¿Seguro que quieres continuar?`
+  return `Este archivo es más antiguo que tu progreso actual (archivo: ${fileDate} · este dispositivo: ${formatDateTime(here)}). ¿Quieres continuar de todos modos?`
 }
 
 export function parseBackup(text: string): ParsedData {

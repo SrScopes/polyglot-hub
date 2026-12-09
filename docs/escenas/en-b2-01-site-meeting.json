@@ -7,7 +7,7 @@
   "route": "ingenieria-construccion",
   "title": "Site Meeting: Ductwork Delay",
   "titleEs": "Junta de obra: retraso en los ductos",
-  "goalEs": "Reportar avance con voz pasiva, explicar un retraso con estilo indirecto, negociar con condicionales y suavizar compromisos (hedging) en una junta de obra, como lo haría un profesional en nivel B2.",
+  "goalEs": "Reportar avance con voz pasiva, explicar un retraso con estilo indirecto, negociar con condicionales y suavizar compromisos (hedging) en una junta de obra, con el registro profesional que se espera en nivel B2.",
   "characters": [
     { "id": "laura", "name": "Laura Chen", "roleEs": "Gerente de proyecto del cliente (directa y exigente)", "lang": "en-US", "pitch": 1.1, "rate": 1.0 },
     { "id": "mike", "name": "Mike Turner", "roleEs": "Encargado del contratista (informal, algo impaciente)", "lang": "en-US", "pitch": 0.8, "rate": 1.0 }
