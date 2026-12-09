@@ -1,3 +1,6 @@
+import { addErrors } from '../errorLog'
+import { cardError } from '../errorRecords'
+import type { WrittenAnswer } from '../errorRecords'
 import { createId } from '../id'
 import { normalize } from '../scenes/match'
 import type { Scene } from '../scenes/types'
@@ -108,6 +111,19 @@ export function gradeCard(
       return { ...card, schedule, reviews: reviews as Flashcard['reviews'] }
     }),
   }
+}
+
+/** Califica la tarjeta y, si el repaso fue un error (cardError), lo guarda. */
+export function answerCard(
+  data: AppData,
+  id: string,
+  answer: { grade: Grade; question: QuestionType; written: WrittenAnswer },
+  now: number,
+): AppData {
+  const card = data.cards.find((candidate) => candidate.id === id)
+  if (!card) return data
+  const error = cardError(card, answer.grade, answer.written, now)
+  return addErrors(gradeCard(data, id, answer, now), error ? [error] : [])
 }
 
 export function lastReview(card: Flashcard): { grade: Grade; question: QuestionType } | null {

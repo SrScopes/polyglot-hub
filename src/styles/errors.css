@@ -1,0 +1,4 @@
+/* Mis errores: conteos por tipo y por idioma */
+.error-counts { display: grid; gap: 8px; }
+.error-counts > div { display: flex; justify-content: space-between; gap: 12px; }
+.error-counts dd { font: 500 0.9375rem/1.4 var(--font-mono); }

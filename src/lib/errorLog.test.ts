@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { applyBackup, lastActivityAt, parseBackup, serializeBackup } from './backup'
-import { createEmptySummary, readErrorHistory } from './errorLog'
+import {
+  addErrors,
+  compactErrors,
+  countErrorHistory,
+  createEmptySummary,
+  ERROR_LOG_LIMIT,
+  latestErrors,
+  mergeErrorHistory,
+  readErrorHistory,
+} from './errorLog'
 import { createDefaultData } from './schema'
 import { createStore, STORAGE_KEY } from './storage'
 import type { AppData, SavedError } from './types'
@@ -80,7 +89,8 @@ describe('errores en el respaldo y al abrir', () => {
     const backup = parseBackup(serializeBackup(withErrors(chosen, written), NOW)).data
     expect(backup.errorLog).toEqual([chosen, written])
     const merged = applyBackup(withErrors(written, card), backup, 'merge')
-    expect(merged.errorLog).toEqual([written, card, chosen])
+    // Quedan del más viejo al más nuevo.
+    expect(merged.errorLog).toEqual([chosen, written, card])
     expect(applyBackup(merged, backup, 'merge').errorLog).toEqual(merged.errorLog)
     expect(applyBackup(withErrors(card), backup, 'replace').errorLog).toEqual([chosen, written])
   })
@@ -110,5 +120,85 @@ describe('errores en el respaldo y al abrir', () => {
 
   it('cuentan como actividad para avisar de un respaldo viejo', () => {
     expect(lastActivityAt(withErrors(card, chosen))).toBe(Date.parse(card.at))
+  })
+})
+
+/** count errores de alemán sin tipo, uno por minuto desde las 00:00 del 1 de diciembre. */
+const manyErrors = (count: number, prefix = 'm'): SavedError[] =>
+  Array.from({ length: count }, (_, index) => ({
+    ...written,
+    id: `${prefix}${index}`,
+    at: new Date(Date.UTC(2026, 11, 1) + index * 60_000).toISOString(),
+  }))
+
+describe('tope de errores en detalle', () => {
+  it('hasta el tope no resume nada y los ordena del más viejo al más nuevo', () => {
+    const errors = manyErrors(ERROR_LOG_LIMIT)
+    const { errorLog, errorSummary } = compactErrors([...errors].reverse(), createEmptySummary())
+    expect(errorLog).toEqual(errors)
+    expect(errorSummary).toEqual(createEmptySummary())
+  })
+
+  it('con uno de más, el más viejo pasa al resumen con su idioma y tipo, y until avanza', () => {
+    const errors = manyErrors(ERROR_LOG_LIMIT + 1)
+    const data = addErrors(withErrors(...errors.slice(0, -1)), [errors.at(-1) as SavedError])
+    expect(data.errorLog).toHaveLength(ERROR_LOG_LIMIT)
+    expect(data.errorLog[0]?.id).toBe('m1')
+    expect(data.errorSummary.until).toBe(errors[0]?.at)
+    expect(data.errorSummary.counts.de).toMatchObject({ 'sin-tipo': 1, gramatica: 0 })
+  })
+
+  it('cuenta igual en detalle y resumidos', () => {
+    const typed = manyErrors(3, 't').map((error) => ({ ...error, language: 'en' as const, errorType: 'trato' as const }))
+    const history = compactErrors([...manyErrors(4), ...typed], createEmptySummary(), 5)
+    expect(history.errorLog).toHaveLength(5)
+    expect(countErrorHistory(history)).toEqual({
+      total: 7,
+      byType: { gramatica: 0, trato: 3, significado: 0, natural: 0, 'sin-tipo': 4 },
+      byLanguage: { en: 3, de: 4, ru: 0, zh: 0 },
+    })
+  })
+
+  it('muestra primero los más recientes', () => {
+    expect(latestErrors([chosen, card, written], 2)).toEqual([card, written])
+  })
+})
+
+describe('combinar errores ya resumidos', () => {
+  const summaryOf = (count: number, until: string | null) => {
+    const summary = createEmptySummary()
+    summary.counts.de['sin-tipo'] = count
+    summary.until = until
+    return summary
+  }
+
+  it('un error que este equipo ya resumió no vuelve a entrar desde un respaldo viejo', () => {
+    const errors = manyErrors(10)
+    const here = compactErrors(errors, createEmptySummary(), 6)
+    const merged = mergeErrorHistory(here, { errorLog: errors, errorSummary: createEmptySummary() })
+    expect(merged).toEqual(here)
+    expect(countErrorHistory(merged).total).toBe(10)
+  })
+
+  it('si el respaldo resumió más, toma su resumen y descarta aquí lo que ya cuenta', () => {
+    const errors = manyErrors(10)
+    const there = compactErrors(errors, createEmptySummary(), 4)
+    const merged = mergeErrorHistory({ errorLog: errors, errorSummary: createEmptySummary() }, there)
+    expect(merged).toEqual(there)
+    expect(countErrorHistory(merged).total).toBe(10)
+  })
+
+  it('cada casilla toma el mayor conteo y el until más reciente; combinar dos veces da lo mismo', () => {
+    const mine = { errorLog: [card], errorSummary: summaryOf(5, '2026-11-01T00:00:00.000Z') }
+    const theirs = { errorLog: [chosen], errorSummary: summaryOf(3, '2026-11-20T00:00:00.000Z') }
+    const merged = mergeErrorHistory(mine, theirs)
+    expect(merged).toEqual({ errorLog: [chosen, card], errorSummary: summaryOf(5, '2026-11-20T00:00:00.000Z') })
+    expect(mergeErrorHistory(merged, theirs)).toEqual(merged)
+  })
+
+  it('en el respaldo, al combinar y al reemplazar, se respeta el tope', () => {
+    const backup = withErrors(...manyErrors(ERROR_LOG_LIMIT + 2, 'b'))
+    expect(applyBackup(withErrors(card), backup, 'merge').errorLog).toHaveLength(ERROR_LOG_LIMIT)
+    expect(applyBackup(withErrors(card), backup, 'replace').errorSummary.counts.de['sin-tipo']).toBe(2)
   })
 })

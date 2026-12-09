@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { BlockStatus } from '../../components/BlockStatus'
 import { useLanguageScope } from '../../components/LanguageFilter'
 import type { LanguageScope } from '../../components/LanguageFilter'
-import { gradeCard } from '../../lib/cards/cards'
+import { answerCard } from '../../lib/cards/cards'
 import { buildQueue, describeQueue } from '../../lib/cards/queue'
 import type { DayQueue } from '../../lib/cards/queue'
 import { useAppData, useNow } from '../../lib/hooks'
@@ -11,9 +11,10 @@ import { LANGUAGE_NAMES } from '../../lib/plan'
 import { getStore } from '../../lib/storage'
 import { pauseForReview } from '../../lib/studyTime'
 import { LANGUAGE_IDS } from '../../lib/types'
-import type { Flashcard, Grade, QuestionType, SessionBlock } from '../../lib/types'
+import type { Flashcard, SessionBlock } from '../../lib/types'
 import { useStudyTimer } from '../../lib/useStudyTimer'
 import { QuestionCard } from './QuestionCard'
+import type { GradedAnswer } from './QuestionCard'
 import { ReviewDone } from './ReviewDone'
 
 function findNextId(scope: LanguageScope): string | null {
@@ -37,8 +38,8 @@ export function ReviewPage() {
     setScope(next)
     setCurrentId(findNextId(next))
   }
-  const grade = (graded: Flashcard, answer: { grade: Grade; question: QuestionType }) => {
-    getStore().update((data) => gradeCard(data, graded.id, answer, Date.now()))
+  const grade = (graded: Flashcard, answer: GradedAnswer) => {
+    getStore().update((data) => answerCard(data, graded.id, answer, Date.now()))
     setReviewedCount((count) => count + 1)
     setCurrentId(findNextId(scope))
     window.scrollTo(0, 0)
@@ -91,7 +92,7 @@ interface ReviewRoundProps {
   card: Flashcard
   scope: LanguageScope
   reviewBlock: SessionBlock | undefined
-  onGrade: (answer: { grade: Grade; question: QuestionType }) => void
+  onGrade: (answer: GradedAnswer) => void
 }
 
 /** Solo existe mientras hay una tarjeta en pantalla, y así solo entonces cuenta el tiempo. */

@@ -114,6 +114,18 @@ docs/escenas/   → una conversación por archivo JSON; se incluyen todas al com
   los repasos de dos equipos. Se guarda en listas cortas porque el navegador da unos 5 MB.
 - Los límites diarios son el total entre todos los idiomas y se deducen del historial, sin contadores guardados.
 
+## Errores guardados (`errorRecords.ts` y `errorLog.ts`)
+- Se guardan en cuanto ocurren, aunque se salga de la escena a medias. Se ven en Ajustes → Mis errores (`/settings/errors`).
+- **Escena:** en Leer y Escuchar (o tocando en Hablar), la opción de error elegida. Al escribir, lo escrito: con el tipo de la
+  opción de error si coincide con una, sin tipo si no coincide con ninguna (también «Muy cerca»). Al hablar, lo que entendió
+  el reconocimiento si no fue la correcta. «No te oigo» y «Ver respuesta» no son errores.
+- **Tarjeta**, como máximo uno por repaso: la respuesta escrita incorrecta (artículo equivocado = gramática; un error de dedo
+  no cuenta) y, desde la 3.ª en la historia de la tarjeta, cada «Otra vez».
+- Se guardan en detalle los últimos 2,000 (`ERROR_LOG_LIMIT`); los más viejos pasan a `errorSummary` como conteos por idioma
+  y tipo (o `sin-tipo`), y `until` dice hasta qué momento.
+- Al combinar respaldos (`mergeErrorHistory`), cada conteo del resumen toma el mayor de los dos y `until` el más reciente;
+  los errores anteriores a `until` se descartan. Nunca se cuenta dos veces; con historias distintas, puede contar de menos.
+
 ## Datos guardados (versión 7)
 - `settings` (tema, límites de tarjetas) · `profile` (nombre, trato, propósitos, profesión, rutas) · `plan` (configuración por
   idioma, `weekdayMinutes` de lunes a domingo, fases) · `entries` · `sceneRuns` · `cards` · `errorLog` y `errorSummary` · `device`.
@@ -124,7 +136,8 @@ docs/escenas/   → una conversación por archivo JSON; se incluyen todas al com
 - `weekdayMinutes` es la meta total de cada día. Lo no respondido en el perfil y el plan es `null`: no se inventa.
 - **Los errores se leen con tolerancia:** uno dañado se descarta, se cuenta y se avisa (`warnings`), pero nunca impide abrir la
   app ni importar un respaldo. Lo demás se valida de forma estricta.
-- Al **combinar** un respaldo se une el progreso (los errores, por `id`) y quedan el perfil, el plan y los ajustes de este equipo.
+- Al **combinar** un respaldo se une el progreso (los errores, por `id` y con su resumen) y quedan el perfil, el plan y los
+  ajustes de este equipo.
 
 ## Convenciones
 - **Interfaz en español**; nombres de código (variables, funciones, archivos) en inglés.

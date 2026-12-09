@@ -13,8 +13,9 @@ interface WriteReplyProps {
   choice: ChoiceNode
   language: LanguageId
   failedAttempts: number
-  onMatch: (match: Extract<WrittenMatch, { kind: 'match' }>) => void
-  onFail: () => void
+  /** written: el texto tal como se escribió, para guardarlo si es un error. */
+  onMatch: (match: Extract<WrittenMatch, { kind: 'match' }>, written: string) => void
+  onFail: (written: string) => void
   onReveal: () => void
 }
 
@@ -31,7 +32,7 @@ export function WriteReply({ choice, language, failedAttempts, onMatch, onFail, 
     const match = matchWritten(choice, text, language)
     if (match.kind === 'match') {
       setMessage('')
-      onMatch(match)
+      onMatch(match, text)
       return
     }
     setMessage(
@@ -39,7 +40,7 @@ export function WriteReply({ choice, language, failedAttempts, onMatch, onFail, 
         ? 'Muy cerca: revisa la ortografía o si falta una palabra.'
         : 'No reconozco esa respuesta. Puede ser válida, pero la escena espera la idea de arriba.',
     )
-    onFail()
+    onFail(text)
   }
 
   return (

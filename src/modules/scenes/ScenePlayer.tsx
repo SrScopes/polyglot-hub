@@ -3,6 +3,8 @@ import { BlockStatus } from '../../components/BlockStatus'
 import { ChoiceGroup } from '../../components/ChoiceGroup'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { addSceneCards } from '../../lib/cards/cards'
+import { addErrors } from '../../lib/errorLog'
+import { sceneError } from '../../lib/errorRecords'
 import {
   answer,
   continueScene,
@@ -14,7 +16,7 @@ import {
 } from '../../lib/scenes/engine'
 import type { SceneState } from '../../lib/scenes/engine'
 import { addSceneRun } from '../../lib/scenes/progress'
-import type { Scene } from '../../lib/scenes/types'
+import type { Scene, SceneOption } from '../../lib/scenes/types'
 import { findRunningBlock } from '../../lib/session'
 import { stopSpeaking } from '../../lib/speech/speak'
 import { getStore } from '../../lib/storage'
@@ -78,6 +80,22 @@ export function ScenePlayer({ scene, mode, block, onExit, onFinish }: ScenePlaye
     }
     panel.scrollIntoView({ block: 'nearest' })
   }, [turn, feedback])
+
+  /**
+   * Guarda el error en cuanto ocurre, aunque después se salga de la escena. option: la opción de error
+   * elegida, escrita o dicha; input: lo escrito o dicho tal cual (null si se eligió tocando).
+   */
+  const saveError = (option: SceneOption | null, input: string | null) => {
+    const errorOption = option?.result === 'error' ? option : null
+    if (!choice || (option && !errorOption)) return
+    const error = sceneError({ scene, mode, choice, option: errorOption, input }, Date.now())
+    if (error) getStore().update((data) => addErrors(data, [error]))
+  }
+  /** Responde con la opción `index`; input es lo escrito o dicho, o null si se eligió tocando. */
+  const choose = (index: number, input: string | null) => {
+    const option = choice?.options[index]
+    if (option) saveError(option, input)
+  }
 
   /** Guarda la respuesta y la dice en voz alta, salvo que el usuario la acabe de decir. */
   const applyAnswer = (next: SceneState, isSpoken = false) => {
@@ -165,7 +183,11 @@ export function ScenePlayer({ scene, mode, block, onExit, onFinish }: ScenePlaye
                 key={turn}
                 choice={choice}
                 language={language}
-                onMatch={({ index, phrase }) => applyAnswer(answer(state, index, { said: phrase }), true)}
+                onMatch={({ index, phrase }, heard) => {
+                  choose(index, heard)
+                  applyAnswer(answer(state, index, { said: phrase }), true)
+                }}
+                onUnclear={(heard) => saveError(null, heard)}
               />
             )}
             {mode === 'escribir' ? (
@@ -174,10 +196,14 @@ export function ScenePlayer({ scene, mode, block, onExit, onFinish }: ScenePlaye
                 choice={choice}
                 language={language}
                 failedAttempts={state.failedAttempts}
-                onMatch={({ index, phrase, spellingFixes }) =>
+                onMatch={({ index, phrase, spellingFixes }, written) => {
+                  choose(index, written)
                   applyAnswer(answer(state, index, { said: phrase, spellingFixes }))
-                }
-                onFail={() => setState(failAttempt(state))}
+                }}
+                onFail={(written) => {
+                  saveError(null, written)
+                  setState(failAttempt(state))
+                }}
                 onReveal={() => applyAnswer(revealAnswer(state))}
               />
             ) : (
@@ -186,7 +212,10 @@ export function ScenePlayer({ scene, mode, block, onExit, onFinish }: ScenePlaye
                 language={language}
                 display={mode === 'leer' ? 'translated' : mode === 'escuchar' ? 'audio' : 'text'}
                 speech={speech}
-                onChoose={(index) => applyAnswer(answer(state, index))}
+                onChoose={(index) => {
+                  choose(index, null)
+                  applyAnswer(answer(state, index))
+                }}
               />
             )}
           </>

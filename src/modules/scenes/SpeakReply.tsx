@@ -9,16 +9,21 @@ import type { LanguageId } from '../../lib/types'
 interface SpeakReplyProps {
   choice: ChoiceNode
   language: LanguageId
-  onMatch: (match: SpokenMatch) => void
+  /** heard: lo que entendió el reconocimiento, para guardarlo si es un error. */
+  onMatch: (match: SpokenMatch, heard: string) => void
+  /** Se entendió algo que no es ninguna opción. Si no se oyó nada, no se llama: no es un error. */
+  onUnclear: (heard: string) => void
 }
 
-export function SpeakReply({ choice, language, onMatch }: SpeakReplyProps) {
+export function SpeakReply({ choice, language, onMatch, onUnclear }: SpeakReplyProps) {
   /** Lo que se entendió sin reconocer ninguna opción; '' si no se oyó nada. */
   const [unclear, setUnclear] = useState<string | null>(null)
   const mic = useListening(language, (heard) => {
     const match = matchSpoken(choice, heard, language)
-    setUnclear(match ? null : (heard[0] ?? ''))
-    if (match) onMatch(match)
+    const [first = ''] = heard
+    setUnclear(match ? null : first)
+    if (match) onMatch(match, first || match.phrase)
+    else if (first.trim()) onUnclear(first)
   })
   return (
     <div className="speak-reply">
@@ -27,7 +32,8 @@ export function SpeakReply({ choice, language, onMatch }: SpeakReplyProps) {
         {!mic.isListening && unclear === '' && 'No se oyó nada. Inténtalo de nuevo; no cuenta como error.'}
         {!mic.isListening && unclear && (
           <>
-            Entendí «<span lang={language}>{unclear}</span>» y no sé cuál opción es. Repítela; no cuenta como error.
+            Entendí «<span lang={language}>{unclear}</span>» y no sé cuál opción es. Repítela; no cuenta en el
+            resultado de la escena.
           </>
         )}
       </p>

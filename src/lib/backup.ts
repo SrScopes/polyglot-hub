@@ -2,6 +2,7 @@ import { mergeCards } from './cards/merge'
 import { DataFormatError } from './checks'
 import { daysBetween, formatDateTime, toDateKey } from './dates'
 import { createDefaultDevice } from './defaults'
+import { compactErrors, mergeErrorHistory } from './errorLog'
 import { parseAppData } from './schema'
 import type { ParsedData } from './schema'
 import type { AppData, DateKey, StudyEntry } from './types'
@@ -86,17 +87,19 @@ export function findNewEntries(current: AppData, backup: AppData): StudyEntry[] 
 }
 
 /**
- * merge: agrega los registros, escenas y errores que faltan y une los repasos de las tarjetas; conserva los
- * ajustes, el perfil, el plan y la sesión de este dispositivo.
+ * merge: agrega los registros, escenas y errores que faltan (mergeErrorHistory) y une los repasos de las
+ * tarjetas; conserva los ajustes, el perfil, el plan y la sesión de este dispositivo.
  * replace: deja lo que trae el respaldo. Las voces y el permiso del micrófono siempre son de este equipo.
  */
 export function applyBackup(current: AppData, backup: AppData, mode: ImportMode): AppData {
-  if (mode === 'replace') return { ...backup, device: current.device }
+  if (mode === 'replace') {
+    return { ...backup, ...compactErrors(backup.errorLog, backup.errorSummary), device: current.device }
+  }
   return {
     ...current,
     entries: [...current.entries, ...findNewEntries(current, backup)],
     sceneRuns: [...current.sceneRuns, ...findMissing(current.sceneRuns, backup.sceneRuns)],
-    errorLog: [...current.errorLog, ...findMissing(current.errorLog, backup.errorLog)],
+    ...mergeErrorHistory(current, backup),
     ...mergeCards(current, backup),
   }
 }

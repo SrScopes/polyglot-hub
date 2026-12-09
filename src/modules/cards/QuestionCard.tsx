@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { AnswerField } from '../../components/AnswerField'
 import { SpeakButton } from '../../components/SpeakButton'
 import { lastReview } from '../../lib/cards/cards'
+import type { WrittenAnswer } from '../../lib/errorRecords'
 import { checkWritten, nextQuestion } from '../../lib/cards/questions'
 import type { WrittenResult } from '../../lib/cards/questions'
 import { LANGUAGE_NAMES } from '../../lib/plan'
@@ -23,13 +24,16 @@ const SUGGESTED_GRADES: Record<WrittenResult['kind'], Grade> = { correct: 3, clo
 
 interface Answer {
   question: QuestionType
-  /** null = se respondió mentalmente. */
-  written: { text: string; result: WrittenResult } | null
+  written: WrittenAnswer
+}
+
+export interface GradedAnswer extends Answer {
+  grade: Grade
 }
 
 interface QuestionCardProps {
   card: Flashcard
-  onGrade: (answer: { grade: Grade; question: QuestionType }) => void
+  onGrade: (answer: GradedAnswer) => void
 }
 
 /** Una pregunta y su respuesta. Se monta de nuevo con cada tarjeta. */
@@ -137,7 +141,7 @@ export function QuestionCard({ card, onGrade }: QuestionCardProps) {
           <GradeButtons
             schedule={card.schedule}
             suggested={answer.written && SUGGESTED_GRADES[answer.written.result.kind]}
-            onGrade={(grade) => onGrade({ grade, question })}
+            onGrade={(grade) => onGrade({ grade, question, written: answer.written })}
           />
         </div>
       )}

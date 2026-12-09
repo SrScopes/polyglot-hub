@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { Card } from '../../components/Card'
 import { ChoiceGroup } from '../../components/ChoiceGroup'
 import { PageHeader } from '../../components/PageHeader'
+import { countErrorHistory } from '../../lib/errorLog'
 import { useAppData, useToday } from '../../lib/hooks'
 import { currentPhase, describePhase } from '../../lib/plan'
 import { setName } from '../../lib/profile'
@@ -18,8 +19,9 @@ const THEME_CHOICES: { value: Theme; label: string }[] = [
 ]
 
 export function SettingsPage() {
-  const { settings, profile, plan } = useAppData()
+  const { settings, profile, plan, errorLog, errorSummary } = useAppData()
   const phase = currentPhase(plan, useToday())
+  const errorCount = countErrorHistory({ errorLog, errorSummary }).total
   const save = (change: Partial<Settings>) =>
     getStore().update((data) => ({ ...data, settings: { ...data.settings, ...change } }))
 
@@ -46,6 +48,18 @@ export function SettingsPage() {
         <div className="actions">
           <Link to="/settings/plan" className="button">
             Editar el plan
+          </Link>
+        </div>
+      </Card>
+      <Card title="Mis errores">
+        <p className="hint">
+          {errorCount === 0
+            ? 'Todavía no hay errores guardados.'
+            : `${errorCount === 1 ? '1 error guardado' : `${errorCount} errores guardados`}, por tipo y por idioma.`}
+        </p>
+        <div className="actions">
+          <Link to="/settings/errors" className="button">
+            Ver mis errores
           </Link>
         </div>
       </Card>
