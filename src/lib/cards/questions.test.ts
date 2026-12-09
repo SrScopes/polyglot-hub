@@ -93,7 +93,8 @@ describe('respuesta escrita', () => {
 describe('vocabulario de las escenas', () => {
   const build = (item: object) =>
     parseScene({
-      ...{ id: 'x', language: 'zh', level: 'A1', unit: 1, title: 'x', titleEs: 'x', goalEs: 'x', start: 'end' },
+      ...{ id: 'x', language: 'zh', order: 1, level: 'A1', unit: 1, route: null },
+      ...{ title: 'x', titleEs: 'x', goalEs: 'x', start: 'end' },
       ...{ characters: [], keyPoints: [], nodes: [{ id: 'end', type: 'end' }], vocabulary: [item] },
     }).vocabulary[0]
 

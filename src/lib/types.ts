@@ -1,6 +1,10 @@
 export const LANGUAGE_IDS = ['en', 'de', 'ru', 'zh'] as const
 export type LanguageId = (typeof LANGUAGE_IDS)[number]
 
+/** Niveles del Marco Común Europeo de Referencia (MCER). */
+export const CEFR_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const
+export type CefrLevel = (typeof CEFR_LEVELS)[number]
+
 export const PHASE_IDS = [1, 2, 3, 4] as const
 export type PhaseId = (typeof PHASE_IDS)[number]
 

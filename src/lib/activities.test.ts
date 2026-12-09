@@ -12,7 +12,7 @@ const NOW = new Date(2026, 11, 6, 20, 0).getTime()
 const MINUTE = 60_000
 
 const template = SCENES[0] as Scene
-const makeScene = (language: LanguageId, unit: number): Scene => ({ ...template, id: `${language}-${unit}`, language, unit })
+const makeScene = (language: LanguageId, order: number): Scene => ({ ...template, id: `${language}-${order}`, language, order })
 const scenes = [makeScene('en', 1), makeScene('en', 2), makeScene('de', 1)]
 const context: ActivityContext = { scenes, hasVoice: () => true, now: NOW }
 const mute: ActivityContext = { ...context, hasVoice: () => false }
@@ -45,7 +45,7 @@ const suggest = (data: AppData, index: number, where = context) => suggestActivi
 const step = (sceneId: string, mode: SceneMode, isReplay = false) => ({ kind: 'scene', scene: { id: sceneId }, mode, isReplay })
 
 describe('idioma principal y secundario', () => {
-  it('siguen el orden de unidad y, dentro de ella, el de los modos', () => {
+  it('siguen el orden de las escenas y, dentro de cada una, el de los modos', () => {
     expect(suggest(begin(), MAIN)).toMatchObject(step('en-1', 'leer'))
     expect(suggest(begin([run('en-1', 1)]), MAIN)).toMatchObject(step('en-1', 'escuchar'))
     expect(suggest(begin(finished('en-1')), MAIN)).toMatchObject(step('en-2', 'leer'))
@@ -69,16 +69,16 @@ describe('idioma principal y secundario', () => {
 })
 
 describe('qué repetir', () => {
-  const candidate = (unit: number, errorCount: number, minute: number) => {
-    const scene = makeScene('en', unit)
+  const candidate = (order: number, errorCount: number, minute: number) => {
+    const scene = makeScene('en', order)
     return { scene, mode: 'leer' as const, lastRun: run(scene.id, 1, errorCount, minute) }
   }
-  const pickedUnit = (...candidates: ReturnType<typeof candidate>[]) => pickReplay(candidates)?.scene.unit
+  const pickedOrder = (...candidates: ReturnType<typeof candidate>[]) => pickReplay(candidates)?.scene.order
 
-  it('primero más errores, luego más tiempo sin practicar y luego la unidad más baja', () => {
-    expect(pickedUnit(candidate(1, 1, 0), candidate(2, 3, 9))).toBe(2)
-    expect(pickedUnit(candidate(1, 2, 9), candidate(2, 2, 0))).toBe(2)
-    expect(pickedUnit(candidate(2, 2, 5), candidate(1, 2, 5))).toBe(1)
+  it('primero más errores, luego más tiempo sin practicar y luego el menor order', () => {
+    expect(pickedOrder(candidate(1, 1, 0), candidate(2, 3, 9))).toBe(2)
+    expect(pickedOrder(candidate(1, 2, 9), candidate(2, 2, 0))).toBe(2)
+    expect(pickedOrder(candidate(2, 2, 5), candidate(1, 2, 5))).toBe(1)
     expect(pickReplay([])).toBeNull()
   })
 })

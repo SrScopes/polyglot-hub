@@ -27,7 +27,7 @@ function loadScenes(files: Record<string, string>) {
   scenes.sort(
     (a, b) =>
       LANGUAGE_IDS.indexOf(a.language) - LANGUAGE_IDS.indexOf(b.language) ||
-      a.unit - b.unit,
+      a.order - b.order,
   )
   return { scenes, problems }
 }

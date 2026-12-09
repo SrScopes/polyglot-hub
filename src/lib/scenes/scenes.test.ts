@@ -47,9 +47,9 @@ describe('archivos de docs/escenas', () => {
     expect(SCENES.length).toBeGreaterThan(0)
   })
 
-  it('no repiten unidad dentro de un idioma', () => {
-    const units = SCENES.map(({ language, unit }) => `${language} ${unit}`)
-    expect(new Set(units).size).toBe(units.length)
+  it('no repiten order dentro de un idioma', () => {
+    const orders = SCENES.map(({ language, order }) => `${language} ${order}`)
+    expect(new Set(orders).size).toBe(orders.length)
   })
 
   it.each(['Alex', 'José', 'Ana Sofía', 'Jean-Paul'])('cada respuesta válida de %s lleva a su propia opción', (name) => {
@@ -76,7 +76,7 @@ describe('formato', () => {
   const errorOption = option('error', { errorType: 'trato' })
   const options = [option('correcto', { next: 'fin' }), errorOption, errorOption, errorOption]
   const build = (change = {}, nodes: unknown[] = [{ id: 'c', type: 'choice', options }, { id: 'fin', type: 'end' }]) => ({
-    id: 'x', language: 'ru', level: 'A1', unit: 1, title: 'x', titleEs: 'x', goalEs: 'x',
+    id: 'x', language: 'ru', order: 1, level: 'A1', unit: 1, route: null, title: 'x', titleEs: 'x', goalEs: 'x',
     characters: [], keyPoints: [], vocabulary: [{ ru: 'привет', es: 'hola' }], start: 'c', nodes, ...change,
   })
   const withOptions = (list: unknown[]) => build({}, [{ id: 'c', type: 'choice', options: list }, { id: 'fin', type: 'end' }])
@@ -90,6 +90,22 @@ describe('formato', () => {
     expect(() => parseScene(correct('Я {nombre}'))).not.toThrow()
     expect(() => parseScene(correct('Я {name}'))).toThrow('el único marcador válido es {nombre}')
     expect(() => parseScene(build({ vocabulary: [{ ru: '{nombre}', es: 'x' }] }))).toThrow('solo puede ir dentro de "nodes"')
+  })
+
+  it('exige el orden, la unidad y el nivel', () => {
+    expect(() => parseScene(build({ order: undefined }))).toThrow('"order" debe ser un número')
+    expect(() => parseScene(build({ order: 1.5 }))).toThrow('"order" debe ser un número entero')
+    for (const unit of [1, 12]) expect(parseScene(build({ unit })).unit).toBe(unit)
+    for (const unit of [0, 13, undefined]) expect(() => parseScene(build({ unit }))).toThrow('entre 1 y 12')
+    expect(() => parseScene(build({ unit: 2.5 }))).toThrow('"unit" debe ser un número entero')
+    expect(() => parseScene(build({ level: 'B3' }))).toThrow('"level" debe ser A1')
+  })
+
+  it('la ruta es una del catálogo o null, escrito a propósito', () => {
+    expect(parseScene(build({ route: 'salud' })).route).toBe('salud')
+    expect(parseScene(build({ route: null })).route).toBeNull()
+    for (const route of ['cocina', '', undefined]) expect(() => parseScene(build({ route }))).toThrow('id del catálogo')
+    expect(() => parseScene(build({ route: 'general' }))).toThrow('"route" debe ser null')
   })
 
   it('explica qué está mal', () => {

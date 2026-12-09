@@ -1,4 +1,5 @@
-import type { ErrorType, Gender, LanguageId } from '../types'
+import type { SceneRoute } from '../studyRoutes'
+import type { CefrLevel, ErrorType, Gender, LanguageId } from '../types'
 
 export interface Character {
   id: string
@@ -56,8 +57,12 @@ export type SceneNode = LineNode | ChoiceNode | EndNode
 export interface Scene {
   id: string
   language: LanguageId
-  level: string
+  /** Orden en que la app propone las escenas de un idioma; no se repite dentro de él. */
+  order: number
+  level: CefrLevel
+  /** Unidad del temario dentro de su nivel: 1 a 6 son el subnivel .1 y 7 a 12 el .2. */
   unit: number
+  route: SceneRoute
   title: string
   titleEs: string
   goalEs: string

@@ -67,8 +67,11 @@ docs/escenas/   → una conversación por archivo JSON; se incluyen todas al com
 
 ## Escenas (`docs/escenas/*.json`)
 - Agregar un archivo basta para que aparezca en la app. `npm test` revisa que todos estén bien formados.
-- `unit` se numera **de corrido por idioma** (1, 2, 3…), sin reiniciar en cada nivel ni repetirse. `level` (A1, B2…)
-  es una etiqueta aparte. Se muestran como «Unidad 2 · B2» y la lista se ordena por idioma y unidad.
+- `order`: en qué orden propone la app las escenas de un idioma. Entero, obligatorio y **sin repetirse dentro del idioma**.
+- `level`: nivel del MCER (A1–C2). `unit`: unidad del temario **dentro de ese nivel**, de 1 a 12 (1 a 6 son el subnivel .1
+  y 7 a 12 el .2). Varias escenas pueden compartir unidad si son de rutas distintas. Se muestran como «Unidad 2 · B2».
+- `route`: un id del catálogo de `src/lib/studyRoutes.ts`, o `null` para contenido general (no `"general"`). Siempre se
+  escribe. Ese archivo también dice qué ruta le toca a cada profesión y propósito.
 - En `vocabulary` y `keyPoints`, la clave del texto es el código del idioma de la escena (`"de"`, `"ru"`…).
 - Cada palabra de `vocabulary` puede llevar además `pinyin`, `gender` (`der`, `die`, `das`) y `note`, todos opcionales.
   En alemán, los sustantivos se escriben con su artículo («der Bauingenieur») y entonces `gender` no hace falta.
@@ -86,11 +89,11 @@ docs/escenas/   → una conversación por archivo JSON; se incluyen todas al com
 
 ## Actividades de la sesión (`src/lib/activities.ts`)
 - Cada bloque abre una actividad concreta. `suggestActivity()` es la única que decide cuál; Panel y Sesión solo la muestran.
-  - **Idioma principal, secundario o mantenimiento:** el primer modo sin terminar, en orden de unidad.
+  - **Idioma principal, secundario o mantenimiento:** el primer modo sin terminar, según el `order` de las escenas.
   - **Escuchar:** el modo Escuchar (primero, de escenas pasadas en modo Leer) o input externo con nombre opcional (`material`).
   - **Hablar y escribir:** los modos Hablar y Escribir de escenas ya pasadas en modo Leer.
   - **Con todo terminado** se repite, según `pickReplay()`: más errores en el último intento; si empatan, lo que lleva más
-    tiempo sin practicarse; si siguen empatadas, la unidad más baja.
+    tiempo sin practicarse; si siguen empatadas, la de menor `order`.
 - El bloque corre mientras la escena está abierta y se pausa al cerrarla (`useBlockActivity`). Un bloque se completa con
   varias actividades y genera un solo registro.
 - Un bloque sin contenido lo dice y ofrece registrar el tiempo a mano; «Empezar lo siguiente», en el Panel, se lo salta.

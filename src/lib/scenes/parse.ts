@@ -1,9 +1,13 @@
-import { ERROR_TYPES, GENDERS, LANGUAGE_IDS } from '../types'
+import { ROUTE_IDS } from '../studyRoutes'
+import type { SceneRoute } from '../studyRoutes'
+import { CEFR_LEVELS, ERROR_TYPES, GENDERS, LANGUAGE_IDS } from '../types'
 import type { LanguageId } from '../types'
 import { NAME_MARKER, nodeTexts } from './personalize'
 import type { Character, Phrase, Scene, SceneNode, SceneOption, VocabularyItem } from './types'
 
 const OPTIONS_PER_CHOICE = 4
+const UNITS_PER_LEVEL = 12
+const MAX_ORDER = 9_999
 
 /** Error con un mensaje en español para quien escribe las escenas. */
 export class SceneFormatError extends Error {}
@@ -38,6 +42,21 @@ function numberAt(source: Json, key: string, where: string, min: number, max: nu
     fail(`${where}: "${key}" debe ser un número entre ${min} y ${max}.`)
   }
   return value as number
+}
+
+function integerAt(source: Json, key: string, where: string, min: number, max: number): number {
+  const value = numberAt(source, key, where, min, max)
+  return Number.isInteger(value) ? value : fail(`${where}: "${key}" debe ser un número entero.`)
+}
+
+/** Se exige escribirla, aunque sea null, para que ninguna escena quede como general por descuido. */
+function parseRoute({ route }: Json): SceneRoute {
+  if (route === null) return null
+  if (route === 'general') fail('Escena: para contenido general, "route" debe ser null.')
+  const known = ROUTE_IDS.find((id) => id === route)
+  return known && known !== 'general'
+    ? known
+    : fail('Escena: "route" debe ser null o un id del catálogo de src/lib/studyRoutes.ts.')
 }
 
 function parseCharacter(value: unknown): Character {
@@ -181,6 +200,9 @@ export function parseScene(value: unknown): Scene {
   const language = LANGUAGE_IDS.find((id) => id === source.language)
   if (!language) fail(`Escena: "language" debe ser ${LANGUAGE_IDS.join(', ')}.`)
 
+  const level = CEFR_LEVELS.find((id) => id === source.level)
+  if (!level) fail(`Escena: "level" debe ser ${CEFR_LEVELS.join(', ')}.`)
+
   const characters = listAt(source, 'characters', 'Escena').map(parseCharacter)
   const parsedNodes = listAt(source, 'nodes', 'Escena').map(parseNode)
   const nodes = new Map(parsedNodes.map((node) => [node.id, node]))
@@ -197,8 +219,10 @@ export function parseScene(value: unknown): Scene {
   return {
     id: textAt(source, 'id', 'Escena'),
     language,
-    level: textAt(source, 'level', 'Escena'),
-    unit: numberAt(source, 'unit', 'Escena', 1, 999),
+    order: integerAt(source, 'order', 'Escena', 1, MAX_ORDER),
+    level,
+    unit: integerAt(source, 'unit', 'Escena', 1, UNITS_PER_LEVEL),
+    route: parseRoute(source),
     title: textAt(source, 'title', 'Escena'),
     titleEs: textAt(source, 'titleEs', 'Escena'),
     goalEs: textAt(source, 'goalEs', 'Escena'),

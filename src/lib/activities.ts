@@ -26,7 +26,7 @@ export type Activity =
   | { kind: 'empty'; reason: string; firstStep: SceneStep | null }
 
 export interface ActivityContext {
-  /** En orden de unidad dentro de cada idioma, como en SCENES. */
+  /** Según su `order` dentro de cada idioma, como en SCENES. */
   scenes: Scene[]
   /** El modo Escuchar es solo audio: sin voz en ese idioma no se propone. */
   hasVoice: (language: LanguageId) => boolean
@@ -53,7 +53,7 @@ export interface ReplayCandidate {
 
 /**
  * Qué repetir cuando ya no hay pendientes: lo que tuvo más errores en su último intento; si empatan,
- * lo que lleva más tiempo sin practicarse; si siguen empatadas, la unidad más baja.
+ * lo que lleva más tiempo sin practicarse; si siguen empatadas, la de menor `order`.
  * Se compara la hora y no solo el día: si no, en una misma tarde propondría siempre la misma escena.
  */
 export function pickReplay(candidates: ReplayCandidate[]): ReplayCandidate | null {
@@ -61,7 +61,7 @@ export function pickReplay(candidates: ReplayCandidate[]): ReplayCandidate | nul
     (a, b) =>
       countErrors(b.lastRun) - countErrors(a.lastRun) ||
       a.lastRun.finishedAt.localeCompare(b.lastRun.finishedAt) ||
-      a.scene.unit - b.scene.unit,
+      a.scene.order - b.scene.order,
   )
   return first ?? null
 }
