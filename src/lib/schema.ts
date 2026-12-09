@@ -12,7 +12,7 @@ import {
   MATERIAL_KINDS,
   PHASE_IDS,
   QUESTION_TYPES,
-  SCENE_LEVELS,
+  SAVED_MODES,
   SILENCE_SECONDS,
   THEMES,
   TIMED_ACTIVITIES,
@@ -200,7 +200,7 @@ function parseSceneRun(value: unknown, index: number): SceneRun {
   const { id, sceneId, level, date, finishedAt, errors: rawErrors } = asObject(value, where)
   check(isText(id), where)
   check(isText(sceneId), where)
-  check(isOneOf(SCENE_LEVELS, level), where)
+  check(isOneOf(SAVED_MODES, level), where)
   check(isDateKey(date), where)
   check(isText(finishedAt), where)
   const source = asObject(rawErrors, where)

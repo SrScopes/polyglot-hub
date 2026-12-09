@@ -3,16 +3,16 @@ import { Card } from '../../components/Card'
 import { PageHeader } from '../../components/PageHeader'
 import { useAppData } from '../../lib/hooks'
 import { LANGUAGE_NAMES } from '../../lib/plan'
-import { levelProgress, nextLevel } from '../../lib/scenes/progress'
-import type { LevelProgress } from '../../lib/scenes/progress'
+import { modeProgress, nextMode } from '../../lib/scenes/progress'
+import type { ModeProgress } from '../../lib/scenes/progress'
 import type { Scene } from '../../lib/scenes/types'
 import { findRunningBlock } from '../../lib/session'
 import { pickVoice, useVoices } from '../../lib/speech/voices'
-import { SCENE_LEVELS } from '../../lib/types'
-import type { SceneLevel } from '../../lib/types'
-import { LEVELS } from '../../lib/scenes/levels'
+import { SCENE_MODES } from '../../lib/types'
+import type { SceneMode } from '../../lib/types'
+import { MODES } from '../../lib/scenes/modes'
 
-function describeProgress({ timesFinished, fewestErrors }: LevelProgress): string {
+function describeProgress({ timesFinished, fewestErrors }: ModeProgress): string {
   if (timesFinished === 0) return 'Sin terminar'
   const times = timesFinished === 1 ? 'Terminado 1 vez' : `Terminado ${timesFinished} veces`
   if (fewestErrors === 0) return `${times} · sin errores`
@@ -21,14 +21,14 @@ function describeProgress({ timesFinished, fewestErrors }: LevelProgress): strin
 
 interface SceneIntroProps {
   scene: Scene
-  onPlay: (level: SceneLevel) => void
+  onPlay: (mode: SceneMode) => void
 }
 
 export function SceneIntro({ scene, onPlay }: SceneIntroProps) {
   const data = useAppData()
   const languageName = LANGUAGE_NAMES[scene.language]
   const hasVoice = pickVoice(useVoices(), scene.language, null) !== null
-  const recommended = nextLevel(data.sceneRuns, scene.id)
+  const recommended = nextMode(data.sceneRuns, scene.id)
   const runningBlock = findRunningBlock(data)
 
   return (
@@ -68,31 +68,31 @@ export function SceneIntro({ scene, onPlay }: SceneIntroProps) {
             ))}
           </ul>
         </Card>
-        <ol className="level-list">
-          {SCENE_LEVELS.map((level) => {
-            const { name, detail } = LEVELS[level]
-            const isBlocked = level === 2 && !hasVoice
+        <ol className="mode-list">
+          {SCENE_MODES.map((mode) => {
+            const { name, detail } = MODES[mode]
+            const isBlocked = mode === 'escuchar' && !hasVoice
             return (
-              <li key={level} className="card level-card" data-language={scene.language}>
+              <li key={mode} className="card mode-card" data-language={scene.language}>
                 <div>
                   <p className="eyebrow">
-                    Nivel {level}
-                    {level === recommended && ' · Sigue este'}
+                    Modo
+                    {mode === recommended && ' · Sigue este'}
                   </p>
                   <h2>{name}</h2>
                   <p className="hint">{detail}</p>
                   <p className="hint">
                     {isBlocked
                       ? `Necesita una voz en ${languageName.toLowerCase()}.`
-                      : describeProgress(levelProgress(data.sceneRuns, scene.id, level))}
+                      : describeProgress(modeProgress(data.sceneRuns, scene.id, mode))}
                   </p>
                 </div>
                 <button
                   type="button"
-                  className={`button ${level === recommended ? 'button-primary' : ''}`}
-                  aria-label={`Empezar nivel ${level}: ${name}`}
+                  className={`button ${mode === recommended ? 'button-primary' : ''}`}
+                  aria-label={`Empezar en modo ${name}`}
                   disabled={isBlocked}
-                  onClick={() => onPlay(level)}
+                  onClick={() => onPlay(mode)}
                 >
                   Empezar
                 </button>

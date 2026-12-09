@@ -3,19 +3,19 @@ import { SpeakButton } from '../../components/SpeakButton'
 import { isAnswered } from '../../lib/scenes/engine'
 import type { SceneState, TranscriptItem } from '../../lib/scenes/engine'
 import type { Scene } from '../../lib/scenes/types'
-import type { SceneLevel } from '../../lib/types'
+import type { SceneMode } from '../../lib/types'
 import type { SceneSpeech } from './useSceneSpeech'
 
 interface TranscriptProps {
   scene: Scene
-  level: SceneLevel
+  mode: SceneMode
   state: SceneState
   speech: SceneSpeech
 }
 
-export function Transcript({ scene, level, state, speech }: TranscriptProps) {
-  // Nivel 2: el texto del turno aparece después de contestar.
-  const isTurnHidden = level === 2 && state.choice !== null && !isAnswered(state)
+export function Transcript({ scene, mode, state, speech }: TranscriptProps) {
+  // Modo Escuchar: el texto del turno aparece después de contestar.
+  const isTurnHidden = mode === 'escuchar' && state.choice !== null && !isAnswered(state)
   return (
     <ol className="transcript" aria-label="Conversación">
       {state.transcript.map((item, index) => (
@@ -25,7 +25,7 @@ export function Transcript({ scene, level, state, speech }: TranscriptProps) {
           item={item}
           speech={speech}
           isTextHidden={isTurnHidden && item.turn === state.turn}
-          isTranslationOpen={level <= 2}
+          isTranslationOpen={mode === 'leer' || mode === 'escuchar'}
         />
       ))}
     </ol>

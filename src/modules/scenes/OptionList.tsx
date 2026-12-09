@@ -7,12 +7,12 @@ interface OptionListProps {
   state: SceneState
   language: LanguageId
   /** text: se leen. translated: con traducción. audio: solo se escuchan. */
-  mode: 'text' | 'translated' | 'audio'
+  display: 'text' | 'translated' | 'audio'
   speech: SceneSpeech
   onChoose: (index: number) => void
 }
 
-export function OptionList({ state, language, mode, speech, onChoose }: OptionListProps) {
+export function OptionList({ state, language, display, speech, onChoose }: OptionListProps) {
   const { choice, order, used } = state
   if (!choice) return null
   return (
@@ -23,19 +23,19 @@ export function OptionList({ state, language, mode, speech, onChoose }: OptionLi
         const isUsed = used[choice.id]?.includes(index) ?? false
         return (
           <li key={index}>
-            {mode === 'audio' && (
+            {display === 'audio' && (
               <SpeakButton
                 label={`Escuchar respuesta ${position + 1}`}
                 onClick={() => void speech.say([{ text: option.text, speaker: null }])}
               />
             )}
             <button type="button" className="option" disabled={isUsed} onClick={() => onChoose(index)}>
-              {mode === 'audio' && !isUsed ? (
+              {display === 'audio' && !isUsed ? (
                 <span>Elegir respuesta {position + 1}</span>
               ) : (
                 <span lang={language}>{option.text}</span>
               )}
-              {mode === 'translated' && <span className="hint">{option.es}</span>}
+              {display === 'translated' && <span className="hint">{option.es}</span>}
               {isUsed && <span className="eyebrow">Ya la usaste</span>}
             </button>
           </li>

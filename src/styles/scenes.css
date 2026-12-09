@@ -9,9 +9,9 @@
 .scene-card .language-cover { flex: none; }
 .scene-card-body { display: grid; flex: 1; gap: 8px; align-content: start; padding: 18px; }
 .scene-card-body .button { margin-top: 6px; }
-.level-steps { display: flex; gap: 8px; margin-top: 4px; }
+.mode-steps { display: flex; gap: 8px; margin-top: 4px; }
 
-.level-steps li {
+.mode-steps li {
   display: grid;
   place-items: center;
   width: 30px;
@@ -22,11 +22,11 @@
   font: 500 0.8125rem/1 var(--font-mono);
 }
 
-.level-steps [data-done='true'] { border-color: var(--cover-from); background: var(--cover-from); color: var(--on-cover); }
+.mode-steps [data-done='true'] { border-color: var(--cover-from); background: var(--cover-from); color: var(--on-cover); }
 
 /* Presentación */
 .scene-intro,
-.level-list {
+.mode-list {
   display: grid;
   gap: var(--gap);
   grid-template-columns: minmax(0, 1fr);
@@ -35,9 +35,9 @@
 .scene-about { gap: 10px; }
 .scene-characters { display: grid; gap: 10px; }
 .scene-characters li { display: grid; }
-.level-card { flex-direction: row; align-items: center; justify-content: space-between; border-left: 4px solid var(--language); }
-.level-card > div { display: grid; gap: 4px; }
-.level-card .button { flex-shrink: 0; padding-inline: 16px; }
+.mode-card { flex-direction: row; align-items: center; justify-content: space-between; border-left: 4px solid var(--language); }
+.mode-card > div { display: grid; gap: 4px; }
+.mode-card .button { flex-shrink: 0; padding-inline: 16px; }
 
 /* Conversación */
 .player {

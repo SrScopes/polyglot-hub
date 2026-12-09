@@ -168,7 +168,7 @@ describe('aviso de archivo viejo', () => {
     const entries = study(at(3))
     expect(lastActivityAt(entries)).toBe(at(3))
     const errors = { gramatica: 0, trato: 0, significado: 0, natural: 0 }
-    const scene = addSceneRun(entries, { sceneId: 'de-a1-01', level: 1, errors }, at(4))
+    const scene = addSceneRun(entries, { sceneId: 'de-a1-01', mode: 'leer', errors }, at(4))
     expect(lastActivityAt(scene)).toBe(at(4))
     const content = { language: 'de', text: 'neu', es: 'nuevo', note: null, pinyin: null, gender: null } as const
     const card = addCard(scene, content, at(5))

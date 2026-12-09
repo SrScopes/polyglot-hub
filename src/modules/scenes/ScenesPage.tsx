@@ -5,11 +5,11 @@ import { PageHeader } from '../../components/PageHeader'
 import { useAppData } from '../../lib/hooks'
 import { LANGUAGE_NAMES } from '../../lib/plan'
 import { SCENE_PROBLEMS, SCENES } from '../../lib/scenes/library'
-import { levelProgress, nextLevel } from '../../lib/scenes/progress'
+import { modeProgress, nextMode } from '../../lib/scenes/progress'
 import type { Scene } from '../../lib/scenes/types'
-import { LANGUAGE_IDS, SCENE_LEVELS } from '../../lib/types'
+import { LANGUAGE_IDS, SCENE_MODES } from '../../lib/types'
 import type { SceneRun } from '../../lib/types'
-import { LEVELS } from '../../lib/scenes/levels'
+import { MODES } from '../../lib/scenes/modes'
 
 /** Solo los idiomas que ya tienen escenas. */
 const LANGUAGES = LANGUAGE_IDS.filter((language) => SCENES.some((scene) => scene.language === language))
@@ -38,7 +38,7 @@ export function ScenesPage() {
 }
 
 function SceneCard({ scene, runs }: { scene: Scene; runs: SceneRun[] }) {
-  const recommended = nextLevel(runs, scene.id)
+  const recommended = nextMode(runs, scene.id)
   return (
     <li className="card scene-card" data-language={scene.language}>
       <div className="language-cover">
@@ -53,21 +53,21 @@ function SceneCard({ scene, runs }: { scene: Scene; runs: SceneRun[] }) {
         <p className="hint" lang={scene.language}>
           {scene.title}
         </p>
-        <ol className="level-steps" aria-label="Niveles">
-          {SCENE_LEVELS.map((level) => {
-            const isDone = levelProgress(runs, scene.id, level).timesFinished > 0
+        <ol className="mode-steps" aria-label="Modos">
+          {SCENE_MODES.map((mode, index) => {
+            const isDone = modeProgress(runs, scene.id, mode).timesFinished > 0
             return (
-              <li key={level} data-done={isDone}>
-                <span aria-hidden="true">{isDone ? '✓' : level}</span>
+              <li key={mode} data-done={isDone}>
+                <span aria-hidden="true">{isDone ? '✓' : index + 1}</span>
                 <span className="visually-hidden">
-                  {LEVELS[level].name}: {isDone ? 'terminado' : 'pendiente'}
+                  {MODES[mode].name}: {isDone ? 'terminado' : 'pendiente'}
                 </span>
               </li>
             )
           })}
         </ol>
         <Link to={`/scenes/${scene.id}`} className="button button-primary">
-          {recommended === null ? 'Repasar' : recommended === 1 ? 'Empezar' : `Seguir con nivel ${recommended}`}
+          {recommended === null ? 'Repasar' : recommended === 'leer' ? 'Empezar' : `Seguir en modo ${MODES[recommended].name}`}
           <span className="visually-hidden">: {scene.titleEs}</span>
         </Link>
       </div>

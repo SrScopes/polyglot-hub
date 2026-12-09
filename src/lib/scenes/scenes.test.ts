@@ -15,7 +15,7 @@ import { findScene, SCENE_PROBLEMS, SCENES } from './library'
 import { matchSpoken, matchWritten, normalize, similarity } from './match'
 import { parseScene } from './parse'
 import { personalizeScene } from './personalize'
-import { addSceneRun, nextLevel } from './progress'
+import { addSceneRun, nextMode } from './progress'
 import type { ChoiceNode, Scene } from './types'
 
 function getScene(): Scene {
@@ -214,10 +214,10 @@ describe('respuesta hablada', () => {
 describe('progreso', () => {
   const NOW = new Date(2026, 11, 6, 20, 0).getTime()
 
-  it('recomienda el primer nivel sin terminar', () => {
+  it('recomienda el primer modo sin terminar', () => {
     const errors = { gramatica: 1, trato: 0, significado: 0, natural: 0 }
-    const data = addSceneRun(createDefaultData(), { sceneId: 'a', level: 1, errors }, NOW)
-    expect(nextLevel(data.sceneRuns, 'a')).toBe(2)
-    expect(nextLevel(data.sceneRuns, 'b')).toBe(1)
+    const data = addSceneRun(createDefaultData(), { sceneId: 'a', mode: 'leer', errors }, NOW)
+    expect(nextMode(data.sceneRuns, 'a')).toBe('escuchar')
+    expect(nextMode(data.sceneRuns, 'b')).toBe('leer')
   })
 })

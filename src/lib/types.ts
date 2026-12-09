@@ -81,18 +81,23 @@ export interface ActiveSession {
   blocks: SessionBlock[]
 }
 
-export const SCENE_LEVELS = [1, 2, 3, 4] as const
-export type SceneLevel = (typeof SCENE_LEVELS)[number]
+/** Formas de practicar una escena, de la más fácil a la más difícil. Se usan igual en la dirección (?modo=leer). */
+export const SCENE_MODES = ['leer', 'escuchar', 'hablar', 'escribir'] as const
+export type SceneMode = (typeof SCENE_MODES)[number]
+
+/** Cómo se guarda el modo en los datos: su posición en SCENE_MODES, desde 1. */
+export const SAVED_MODES = [1, 2, 3, 4] as const
+export type SavedMode = (typeof SAVED_MODES)[number]
 
 export const ERROR_TYPES = ['gramatica', 'trato', 'significado', 'natural'] as const
 export type ErrorType = (typeof ERROR_TYPES)[number]
 export type ErrorCounts = Record<ErrorType, number>
 
-/** Una escena terminada en un nivel. */
+/** Una escena terminada en un modo. */
 export interface SceneRun {
   id: string
   sceneId: string
-  level: SceneLevel
+  level: SavedMode
   date: DateKey
   finishedAt: string
   errors: ErrorCounts

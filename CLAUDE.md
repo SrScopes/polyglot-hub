@@ -11,6 +11,12 @@ Se usa en **PC y celular** (instalable como PWA). No hay cuentas: el progreso de
 - Los respaldos exportados (`polyglot-hub-respaldo-*.json`) no se agregan a git.
 - Agregar archivos a git por nombre, no con `git add .`.
 
+## Glosario (usar siempre estos nombres)
+- **Nivel:** solo el del MCER (A1–C2). **Subnivel:** A1.1, A1.2. **Unidad:** un tema dentro de un subnivel.
+- **Escena:** una conversación ramificada. **Modo:** forma de practicarla: Leer, Escuchar, Hablar y Escribir
+  (`SCENE_MODES`, `src/lib/scenes/modes.ts`). Antes se llamaban «niveles 1 a 4».
+- La dirección de un modo es `/scenes/<id>?modo=escribir`. Las viejas (`?level=4`) redirigen a la nueva.
+
 ## Plan por fases
 | Fase | Principal | Secundario | Mantenimiento |
 |---|---|---|---|
@@ -80,9 +86,9 @@ docs/escenas/   → una conversación por archivo JSON; se incluyen todas al com
 
 ## Actividades de la sesión (`src/lib/activities.ts`)
 - Cada bloque abre una actividad concreta. `suggestActivity()` es la única que decide cuál; Panel y Sesión solo la muestran.
-  - **Idioma principal, secundario o mantenimiento:** el primer nivel sin terminar, en orden de unidad.
-  - **Escuchar:** un nivel 2 (primero, de escenas pasadas en nivel 1) o input externo con nombre opcional (`material`).
-  - **Hablar y escribir:** niveles 3 y 4 de escenas ya pasadas en nivel 1.
+  - **Idioma principal, secundario o mantenimiento:** el primer modo sin terminar, en orden de unidad.
+  - **Escuchar:** el modo Escuchar (primero, de escenas pasadas en modo Leer) o input externo con nombre opcional (`material`).
+  - **Hablar y escribir:** los modos Hablar y Escribir de escenas ya pasadas en modo Leer.
   - **Con todo terminado** se repite, según `pickReplay()`: más errores en el último intento; si empatan, lo que lleva más
     tiempo sin practicarse; si siguen empatadas, la unidad más baja.
 - El bloque corre mientras la escena está abierta y se pausa al cerrarla (`useBlockActivity`). Un bloque se completa con
@@ -90,7 +96,7 @@ docs/escenas/   → una conversación por archivo JSON; se incluyen todas al com
 - Un bloque sin contenido lo dice y ofrece registrar el tiempo a mano; «Empezar lo siguiente», en el Panel, se lo salta.
 
 ## Tarjetas de repaso (`src/lib/cards/`)
-- Al terminar el nivel 1 de una escena, su vocabulario se vuelve tarjetas. Dos son la misma si coinciden idioma y texto,
+- Al terminar una escena en modo Leer, su vocabulario se vuelve tarjetas. Dos son la misma si coinciden idioma y texto,
   sin contar mayúsculas ni puntuación. Las borradas dejan una marca para no regresar solas.
 - Cada tarjeta tiene un solo calendario; las preguntas se alternan: reconocer → escuchar → escribir.
 - El historial de repasos es la fuente de verdad: el estado de FSRS se puede recalcular con `replay()`, y así se combinan

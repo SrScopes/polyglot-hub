@@ -8,9 +8,9 @@ import { LANGUAGE_NAMES } from '../../lib/plan'
 import type { SceneMistake } from '../../lib/scenes/engine'
 import type { Phrase, Scene } from '../../lib/scenes/types'
 import { toSpeakable } from '../../lib/speech/speak'
-import { ERROR_TYPES, SCENE_LEVELS } from '../../lib/types'
-import type { LanguageId, SceneLevel, SessionBlock } from '../../lib/types'
-import { ERROR_NAMES, LEVELS } from '../../lib/scenes/levels'
+import { ERROR_TYPES, SCENE_MODES } from '../../lib/types'
+import type { LanguageId, SceneMode, SessionBlock } from '../../lib/types'
+import { ERROR_NAMES, MODES } from '../../lib/scenes/modes'
 import type { SceneResult } from './ScenePlayer'
 import { useSceneSpeech } from './useSceneSpeech'
 import type { SceneSpeech } from './useSceneSpeech'
@@ -26,24 +26,26 @@ function describeTime(result: SceneResult, language: LanguageId, block: SessionB
 
 interface SceneSummaryProps {
   scene: Scene
-  level: SceneLevel
+  mode: SceneMode
   result: SceneResult
   /** Bloque de la sesión desde el que se abrió la escena. */
   block: SessionBlock | undefined
-  onPlay: (level: SceneLevel) => void
+  onPlay: (mode: SceneMode) => void
   onExit: () => void
 }
 
-export function SceneSummary({ scene, level, result, block, onPlay, onExit }: SceneSummaryProps) {
+export function SceneSummary({ scene, mode, result, block, onPlay, onExit }: SceneSummaryProps) {
   const speech = useSceneSpeech(scene)
   const { language } = scene
   const { mistakes, spellingFixes, revealedCount } = result.state
-  // El nivel 2 necesita voz: sin ella se propone el 3.
-  const suggested = SCENE_LEVELS.find((next) => next > level && (next !== 2 || speech.hasVoice))
+  // Escuchar necesita voz: sin ella se propone Hablar.
+  const suggested = SCENE_MODES.slice(SCENE_MODES.indexOf(mode) + 1).find(
+    (next) => next !== 'escuchar' || speech.hasVoice,
+  )
 
   return (
     <>
-      <PageHeader eyebrow={`Nivel ${level} · ${LEVELS[level].name}`} title="Escena terminada" />
+      <PageHeader eyebrow={`Modo ${MODES[mode].name}`} title="Escena terminada" />
       <Card className="summary-result">
         <p className="summary-errors">
           {mistakes.length === 0 ? 'Sin errores' : mistakes.length === 1 ? '1 error' : `${mistakes.length} errores`}
@@ -71,11 +73,11 @@ export function SceneSummary({ scene, level, result, block, onPlay, onExit }: Sc
           )}
           {suggested && (
             <button type="button" className={`button ${block ? '' : 'button-primary'}`} onClick={() => onPlay(suggested)}>
-              Seguir con nivel {suggested}: {LEVELS[suggested].name}
+              Seguir en modo {MODES[suggested].name}
             </button>
           )}
-          <button type="button" className="button" onClick={() => onPlay(level)}>
-            Repetir este nivel
+          <button type="button" className="button" onClick={() => onPlay(mode)}>
+            Repetir este modo
           </button>
           {!block && (
             <button type="button" className="button" onClick={onExit}>

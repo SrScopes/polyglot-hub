@@ -5,7 +5,7 @@ import { getRecognitionStatus, installLocalRecognition, listen, ListenError } fr
 import type { Listening, RecognitionStatus } from './recognition'
 import { stopSpeaking } from './speak'
 
-/** Estado del micrófono para un idioma, compartido por la prueba de Ajustes y el nivel 3. */
+/** Estado del micrófono para un idioma, compartido por la prueba de Ajustes y el modo Hablar. */
 export function useListening(language: LanguageId, onHeard: (heard: string[]) => void) {
   const { allowOnlineRecognition, silenceSeconds } = useAppData().device
   /** null mientras se averigua. */

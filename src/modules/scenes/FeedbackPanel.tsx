@@ -1,7 +1,7 @@
 import { SpellingNotes } from '../../components/SpellingNotes'
 import type { Feedback } from '../../lib/scenes/engine'
 import type { LanguageId } from '../../lib/types'
-import { ERROR_NAMES } from '../../lib/scenes/levels'
+import { ERROR_NAMES } from '../../lib/scenes/modes'
 
 const TITLES = {
   correcto: '✓ Correcto',

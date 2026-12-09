@@ -1,5 +1,6 @@
 import { createId } from '../id'
 import { normalize } from '../scenes/match'
+import { isRunOf } from '../scenes/progress'
 import type { Scene } from '../scenes/types'
 import { QUESTION_TYPES } from '../types'
 import type {
@@ -86,9 +87,9 @@ export function addSceneCards(data: AppData, scenes: SceneVocabulary[], now: num
   return added.length > 0 ? { ...data, cards: [...data.cards, ...added] } : data
 }
 
-/** Escenas cuyo nivel 1 ya se terminó. */
+/** Escenas ya terminadas en modo Leer. */
 export function finishedScenes<S extends SceneVocabulary>(scenes: S[], runs: SceneRun[]): S[] {
-  const finished = new Set(runs.filter((run) => run.level === 1).map((run) => run.sceneId))
+  const finished = new Set(runs.filter((run) => isRunOf(run, 'leer')).map((run) => run.sceneId))
   return scenes.filter((scene) => finished.has(scene.id))
 }
 

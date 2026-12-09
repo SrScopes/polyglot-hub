@@ -1,18 +1,18 @@
 import { buildQueue, describeQueue } from './cards/queue'
 import type { CardScope, DayQueue } from './cards/queue'
 import { describeMaterial, LANGUAGE_NAMES } from './plan'
-import { LEVELS } from './scenes/levels'
-import { countErrors, levelProgress } from './scenes/progress'
+import { MODES } from './scenes/modes'
+import { countErrors, isRunOf, modeProgress } from './scenes/progress'
 import type { Scene } from './scenes/types'
-import { LANGUAGE_IDS, SCENE_LEVELS } from './types'
-import type { AppData, LanguageId, SceneLevel, SceneRun, SessionBlock } from './types'
+import { LANGUAGE_IDS, SCENE_MODES } from './types'
+import type { AppData, LanguageId, SceneMode, SceneRun, SessionBlock } from './types'
 
 // Decide qué actividad abre cada bloque de la sesión. Funciones puras: Panel y Sesión muestran lo mismo.
 
 export interface SceneStep {
   scene: Scene
-  level: SceneLevel
-  /** true si ese nivel ya se había terminado. */
+  mode: SceneMode
+  /** true si ese modo ya se había terminado. */
   isReplay: boolean
 }
 
@@ -28,26 +28,26 @@ export type Activity =
 export interface ActivityContext {
   /** En orden de unidad dentro de cada idioma, como en SCENES. */
   scenes: Scene[]
-  /** El nivel 2 es solo audio: sin voz en ese idioma no se propone. */
+  /** El modo Escuchar es solo audio: sin voz en ese idioma no se propone. */
   hasVoice: (language: LanguageId) => boolean
   now: number
 }
 
-const isFinished = (runs: SceneRun[], scene: Scene, level: SceneLevel) =>
-  levelProgress(runs, scene.id, level).timesFinished > 0
+const isFinished = (runs: SceneRun[], scene: Scene, mode: SceneMode) =>
+  modeProgress(runs, scene.id, mode).timesFinished > 0
 
-function findPending(scenes: Scene[], runs: SceneRun[], levels: SceneLevel[]): SceneStep | null {
+function findPending(scenes: Scene[], runs: SceneRun[], modes: SceneMode[]): SceneStep | null {
   for (const scene of scenes) {
-    const level = levels.find((candidate) => !isFinished(runs, scene, candidate))
-    if (level) return { scene, level, isReplay: false }
+    const mode = modes.find((candidate) => !isFinished(runs, scene, candidate))
+    if (mode) return { scene, mode, isReplay: false }
   }
   return null
 }
 
 export interface ReplayCandidate {
   scene: Scene
-  level: SceneLevel
-  /** El intento más reciente de ese nivel. */
+  mode: SceneMode
+  /** El intento más reciente de ese modo. */
   lastRun: SceneRun
 }
 
@@ -66,18 +66,18 @@ export function pickReplay(candidates: ReplayCandidate[]): ReplayCandidate | nul
   return first ?? null
 }
 
-function findReplay(scenes: Scene[], runs: SceneRun[], levels: SceneLevel[]): SceneStep | null {
+function findReplay(scenes: Scene[], runs: SceneRun[], modes: SceneMode[]): SceneStep | null {
   const candidates = scenes.flatMap((scene) =>
-    levels.flatMap((level): ReplayCandidate[] => {
+    modes.flatMap((mode): ReplayCandidate[] => {
       // Al combinar respaldos los intentos quedan en desorden: el último es el de fecha mayor.
       const lastRun = runs
-        .filter((run) => run.sceneId === scene.id && run.level === level)
+        .filter((run) => run.sceneId === scene.id && isRunOf(run, mode))
         .reduce<SceneRun | null>((last, run) => (last && last.finishedAt >= run.finishedAt ? last : run), null)
-      return lastRun ? [{ scene, level, lastRun }] : []
+      return lastRun ? [{ scene, mode, lastRun }] : []
     }),
   )
   const picked = pickReplay(candidates)
-  return picked && { scene: picked.scene, level: picked.level, isReplay: true }
+  return picked && { scene: picked.scene, mode: picked.mode, isReplay: true }
 }
 
 function suggestReview(data: AppData, block: SessionBlock, language: LanguageId, now: number): Activity {
@@ -103,9 +103,9 @@ export function suggestActivity(data: AppData, block: SessionBlock, context: Act
   if (activity === 'srs') return suggestReview(data, block, language, context.now)
 
   const scenes = context.scenes.filter((scene) => scene.language === language)
-  const read = scenes.filter((scene) => isFinished(runs, scene, 1))
-  const levels = SCENE_LEVELS.filter((level) => level !== 2 || context.hasVoice(language))
-  const listening = levels.filter((level) => level === 2)
+  const read = scenes.filter((scene) => isFinished(runs, scene, 'leer'))
+  const modes = SCENE_MODES.filter((mode) => mode !== 'escuchar' || context.hasVoice(language))
+  const listening = modes.filter((mode) => mode === 'escuchar')
 
   if (activity === 'input') {
     const pending = findPending(read, runs, listening) ?? findPending(scenes, runs, listening)
@@ -115,15 +115,15 @@ export function suggestActivity(data: AppData, block: SessionBlock, context: Act
 
   const step =
     activity === 'output'
-      ? (findPending(read, runs, [3, 4]) ?? findReplay(read, runs, [3, 4]))
-      : (findPending(scenes, runs, levels) ?? findReplay(scenes, runs, levels))
+      ? (findPending(read, runs, ['hablar', 'escribir']) ?? findReplay(read, runs, ['hablar', 'escribir']))
+      : (findPending(scenes, runs, modes) ?? findReplay(scenes, runs, modes))
   if (step) return { kind: 'scene', ...step }
 
-  const firstStep = findPending(scenes, runs, [1])
+  const firstStep = findPending(scenes, runs, ['leer'])
   return {
     kind: 'empty',
     reason: firstStep
-      ? 'Aquí se practican escenas que ya pasaste en el nivel 1, y todavía no hay ninguna.'
+      ? 'Aquí se practican escenas que ya pasaste en modo Leer, y todavía no hay ninguna.'
       : `Aún no hay escenas de ${LANGUAGE_NAMES[language].toLowerCase()} en la app.`,
     firstStep,
   }
@@ -164,15 +164,15 @@ export function activityPath(activity: Activity, blockId: string): string {
     case 'review':
       return activity.scope === 'all' ? '/cards/review' : `/cards/review?language=${activity.scope}`
     case 'scene':
-      return `/scenes/${activity.scene.id}?level=${activity.level}&block=${blockId}`
+      return `/scenes/${activity.scene.id}?modo=${activity.mode}&block=${blockId}`
     default:
       return '/session'
   }
 }
 
-/** «Entrevista de admisión», nivel 2: Escuchar. El espacio fijo ( ) no deja separar «nivel» de su número. */
-export function describeStep({ scene, level }: SceneStep): string {
-  return `«${scene.titleEs}», nivel ${level}: ${LEVELS[level].name}`
+/** «Entrevista de admisión», modo Escuchar. El espacio fijo (\u00a0) no deja separar «modo» de su nombre. */
+export function describeStep({ scene, mode }: SceneStep): string {
+  return `«${scene.titleEs}», modo\u00a0${MODES[mode].name}`
 }
 
 export function describeActivity({ block, activity }: NextActivity): string {

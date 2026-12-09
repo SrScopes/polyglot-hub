@@ -106,7 +106,7 @@ export function CardsPage() {
       {cards.length === 0 ? (
         <div>
           <p className="hint">
-            Todavía no tienes tarjetas. Al terminar el nivel 1 de una escena se agrega su vocabulario.
+            Todavía no tienes tarjetas. Al terminar una escena en modo Leer se agrega su vocabulario.
           </p>
           <Link to="/scenes" className="text-link">
             Ver escenas

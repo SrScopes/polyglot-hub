@@ -18,11 +18,11 @@ import type { Scene } from '../../lib/scenes/types'
 import { findRunningBlock } from '../../lib/session'
 import { stopSpeaking } from '../../lib/speech/speak'
 import { getStore } from '../../lib/storage'
-import type { SceneLevel, SessionBlock } from '../../lib/types'
+import type { SceneMode, SessionBlock } from '../../lib/types'
 import { useBlockActivity } from '../../lib/useBlockActivity'
 import { useStudyTimer } from '../../lib/useStudyTimer'
 import { FeedbackPanel } from './FeedbackPanel'
-import { LEVELS } from '../../lib/scenes/levels'
+import { MODES } from '../../lib/scenes/modes'
 import { OptionList } from './OptionList'
 import { SpeakReply } from './SpeakReply'
 import { Transcript } from './Transcript'
@@ -40,14 +40,14 @@ export interface SceneResult {
 
 interface ScenePlayerProps {
   scene: Scene
-  level: SceneLevel
+  mode: SceneMode
   /** Bloque de la sesión desde el que se abrió la escena. */
   block: SessionBlock | undefined
   onExit: () => void
   onFinish: (result: SceneResult) => void
 }
 
-export function ScenePlayer({ scene, level, block, onExit, onFinish }: ScenePlayerProps) {
+export function ScenePlayer({ scene, mode, block, onExit, onFinish }: ScenePlayerProps) {
   const [state, setState] = useState(() => createSceneState(scene))
   const [isLeaving, setIsLeaving] = useState(false)
   const speech = useSceneSpeech(scene)
@@ -95,9 +95,9 @@ export function ScenePlayer({ scene, level, block, onExit, onFinish }: ScenePlay
     const isCountedByBlock = findRunningBlock(getState().data) !== undefined
     const minutes = logTime()
     const errors = countMistakes(finalState.mistakes)
-    update((data) => addSceneRun(data, { sceneId: scene.id, level, errors }, Date.now()))
+    update((data) => addSceneRun(data, { sceneId: scene.id, mode, errors }, Date.now()))
     const cardsBefore = getState().data.cards.length
-    if (level === 1) update((data) => addSceneCards(data, [scene], Date.now()))
+    if (mode === 'leer') update((data) => addSceneCards(data, [scene], Date.now()))
     const newCardCount = getState().data.cards.length - cardsBefore
     onFinish({ state: finalState, minutes, isCountedByBlock, newCardCount })
   }
@@ -114,9 +114,7 @@ export function ScenePlayer({ scene, level, block, onExit, onFinish }: ScenePlay
     <div className="player">
       <header className="player-header">
         <div>
-          <p className="eyebrow">
-            Nivel {level} · {LEVELS[level].name}
-          </p>
+          <p className="eyebrow">Modo {MODES[mode].name}</p>
           <h1>{scene.titleEs}</h1>
         </div>
         <button type="button" className="button" onClick={() => (turn > 1 ? setIsLeaving(true) : onExit())}>
@@ -143,7 +141,7 @@ export function ScenePlayer({ scene, level, block, onExit, onFinish }: ScenePlay
         </p>
       )}
 
-      <Transcript scene={scene} level={level} state={state} speech={speech} />
+      <Transcript scene={scene} mode={mode} state={state} speech={speech} />
 
       <section className="card reply-panel" ref={panelRef} tabIndex={-1} aria-label="Tu turno">
         <div className="feedback-region" role="status">
@@ -162,7 +160,7 @@ export function ScenePlayer({ scene, level, block, onExit, onFinish }: ScenePlay
         {choice && !isAnswered(state) && (
           <>
             <h2 className="eyebrow">Tu turno</h2>
-            {level === 3 && (
+            {mode === 'hablar' && (
               <SpeakReply
                 key={turn}
                 choice={choice}
@@ -170,7 +168,7 @@ export function ScenePlayer({ scene, level, block, onExit, onFinish }: ScenePlay
                 onMatch={({ index, phrase }) => applyAnswer(answer(state, index, { said: phrase }), true)}
               />
             )}
-            {level === 4 ? (
+            {mode === 'escribir' ? (
               <WriteReply
                 key={turn}
                 choice={choice}
@@ -186,7 +184,7 @@ export function ScenePlayer({ scene, level, block, onExit, onFinish }: ScenePlay
               <OptionList
                 state={state}
                 language={language}
-                mode={level === 1 ? 'translated' : level === 2 ? 'audio' : 'text'}
+                display={mode === 'leer' ? 'translated' : mode === 'escuchar' ? 'audio' : 'text'}
                 speech={speech}
                 onChoose={(index) => applyAnswer(answer(state, index))}
               />
