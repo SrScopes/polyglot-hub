@@ -52,6 +52,8 @@ interface Attempt {
   archivo: string
   frase: string
   grupo: Group
+  /** Vocabulario técnico: se reporta aparte, fuera del porcentaje de su grupo. */
+  tecnica: boolean
   modo: RecognitionMode
   entendio: string
   decisionApp: Decision
@@ -79,6 +81,7 @@ async function evaluate(
     idioma: phrase.language,
     frase: phrase.id,
     grupo: phrase.group,
+    tecnica: phrase.technical ?? false,
     modo: mode,
     entendio: heard,
     decisionApp: appDecision(choice, heard, phrase.language),
@@ -117,7 +120,9 @@ async function loadModel(language: LanguageId) {
   status.innerHTML = `${MODELS[language]} · <strong>${((note?.tarBytes ?? 0) / 1024 / 1024).toFixed(1)} MB</strong> ·
     cargó en <strong>${(loadMs / 1000).toFixed(1)} s</strong><br><small>SHA-256 ${note?.tarSha256 ?? '?'}</small>`
   const phrases = ALL_PHRASES.filter((phrase) => phrase.language === language)
-  phraseSelect.innerHTML = phrases.map((phrase) => `<option value="${phrase.id}">${phrase.group} · ${phrase.id}</option>`).join('')
+  phraseSelect.innerHTML = phrases
+    .map((phrase) => `<option value="${phrase.id}">${phrase.group} · ${phrase.id}${phrase.technical ? ' (vocabulario técnico)' : ''}</option>`)
+    .join('')
   $('#mic-section').hidden = phrases.length === 0
   $('#file-section').hidden = phrases.length === 0
   showPhrase()

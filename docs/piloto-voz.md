@@ -156,3 +156,37 @@ Al final:
 - [ ] Hay resultados medidos de los dos finalistas en ambos modos y equipos.
 - [ ] `docs/piloto-voz-resultados.md` tiene una recomendación clara.
 - [ ] Ni las grabaciones ni los modelos están en git.
+
+---
+
+## Estado (9 dic 2026)
+
+**Terminado**
+
+- **Paso 0** · Diagnóstico: el motor solo debe entregar texto (`string[]`); `matchSpoken()` sirve sin cambios.
+- **Paso 1** · Candidatos: Vosklet descartado (exige `SharedArrayBuffer`; retirado de npm). `coi-serviceworker` queda
+  solo como observación: choca con el service worker de la PWA.
+- **Paso 2** · Banco de pruebas en `tools/piloto-voz/` con vosk-browser, que funciona en PC y celular sin peticiones
+  a internet. sherpa-onnx descartado: sin modelo en alemán, sin licencia encontrada para el modelo de palabras clave
+  (KWS) y sin runtime WASM de reconocimiento ya compilado.
+- Prueba con la voz del usuario (frase de demostración):
+
+  | Equipo | Carga del modelo | Latencia |
+  |---|---|---|
+  | PC | 0.6 s | 56 ms |
+  | Celular | 0.6 s | 65 ms |
+
+- **Paso 3** · Lista de 30 frases aprobada (`tools/piloto-voz/src/phrases.ts`).
+
+**Decisiones para medir e informar**
+
+- Regla de `[unk]`, solo en el banco (`match.ts` no se toca): en modo limitado, si lo entendido contiene `[unk]`, la
+  respuesta no se acepta ni cuenta como error; se pide repetir y se marca qué parte no se entendió. Se mide como
+  columna aparte junto a la decisión de la app.
+- `en-a-02` (ETABS, SAP2000, STAAD.Pro) se reporta aparte como **vocabulario técnico** y no cuenta en el porcentaje
+  del grupo A.
+- El informe debe señalar si los nombres (Alex, Jonas) y «Mexiko» salen como `[unk]`, porque eso afecta a `{nombre}`
+  en la app.
+- En el Paso 4, medir aparte la primera carga del modelo (con descarga) y las siguientes (desde el navegador).
+
+**Siguiente:** el usuario graba las 30 frases en la PC y en el celular; después, Paso 4 (medir).
