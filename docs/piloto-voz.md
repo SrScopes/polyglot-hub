@@ -1,0 +1,158 @@
+# Piloto de voz · Reconocimiento sin internet
+
+> Documento de trabajo para Claude Code. Léelo completo antes de planear.
+> Trabaja en **modo plan** y **detente en cada punto de control (🛑)** hasta que el usuario apruebe.
+> Contexto: `docs/pendientes-diseno.md`, sección "Reconocimiento de voz".
+
+## Objetivo
+
+Decidir **con datos** qué motor de reconocimiento de voz usar en el modo **Hablar**, para que funcione **sin internet** en PC y celular. Hoy en el celular (Chrome) el reconocimiento solo funciona enviando la voz a Google, y esa opción está apagada por privacidad.
+
+Este piloto **no toca la app**. Construye un banco de pruebas aparte, mide y entrega un informe. La integración en la app será una etapa posterior, con su propio documento.
+
+## Fuera de alcance
+
+- Cambiar el modo Hablar de la app, `src/lib/speech/` o los datos guardados.
+- Voces de síntesis (TTS). Son otro tema.
+- Precisión en ruso y chino: el usuario aún no habla esos idiomas. Solo se revisa que existan modelos y cuánto pesan.
+
+## Reglas del piloto
+
+1. **Todo vive en `tools/piloto-voz/`**, con su propio `package.json`. **No se agregan dependencias a la app.**
+2. **Las grabaciones de voz son datos personales.** Van en `tools/piloto-voz/grabaciones/`, que se agrega a `.gitignore` **antes** de grabar nada. Nunca se suben, nunca se publican y al final se pregunta si se borran.
+3. **Los modelos no se suben a git** (pesan decenas de MB): `tools/piloto-voz/modelos/` también va en `.gitignore`.
+4. **Seguridad de cada descarga:**
+   - solo fuentes oficiales (repositorio u organización oficial en GitHub, npm del autor, sitio oficial del proyecto);
+   - SHA-256 de cada modelo descargado, anotado en el informe, comparado con el oficial si existe;
+   - `npm audit` en `tools/piloto-voz/`;
+   - revisar actividad del proyecto e issues de seguridad abiertos.
+5. **Licencias:** se revisa la del **código y la del modelo por separado**, porque pueden ser distintas. Solo se aceptan licencias que permitan usarlo en una app pública gratuita (Apache 2.0, MIT, BSD). Los modelos con LGPL o licencias no comerciales quedan fuera.
+6. Pruebas en navegador con **puppeteer-core y perfil temporal**. Nunca el navegador del usuario.
+7. Commits con archivos nombrados. Push solo al final, con aprobación: `git push origin main`, sin `--tags`, `--all` ni `--mirror`.
+
+---
+
+## Paso 0 · Diagnóstico (solo lectura) 🛑
+
+1. Revisa `git status`: si `docs/pendientes-diseno.md` no tiene commit, avisa.
+2. Resume cómo funciona hoy el modo Hablar: `src/lib/speech/` (`recognition.ts`, `useListening.ts`, `transcript.ts`) y cómo `match.ts` compara lo que se oyó con las opciones.
+3. Explica qué parte de ese flujo se podría reutilizar con otro motor (idealmente, el motor solo cambia "audio → texto" y la comparación sigue igual).
+
+**Entrega:** resumen breve y plan del Paso 1.
+
+---
+
+## Paso 1 · Investigar candidatos 🛑
+
+Compara estos tres, con fuentes oficiales:
+
+| Candidato | Qué es |
+|---|---|
+| **vosk-browser** | Vosk compilado a WebAssembly (Apache 2.0). Modelos pequeños de unos 40–50 MB |
+| **Vosklet** | Otra versión de Vosk para navegador (Apache 2.0) |
+| **sherpa-onnx (WebAssembly)** | Motor de k2-fsa (Apache 2.0), con modelos *zipformer* y *paraformer* |
+
+Modelos pequeños de Vosk publicados en su sitio oficial (verifícalo):
+
+| Idioma | Modelo | Tamaño | Licencia |
+|---|---|---|---|
+| Inglés | `vosk-model-small-en-us-0.15` | 40 MB | Apache 2.0 |
+| Alemán | `vosk-model-small-de-0.15` | 45 MB | Apache 2.0 |
+| Ruso | `vosk-model-small-ru-0.22` | 45 MB | Apache 2.0 |
+| Chino | `vosk-model-small-cn-0.22` | 42 MB | Apache 2.0 |
+| Español | `vosk-model-small-es-0.42` | 39 MB | Apache 2.0 |
+
+**No usar** los modelos *zamia*: tienen licencia LGPL-3.0.
+
+**Para cada candidato, una tabla con:**
+
+- licencia del código y de cada modelo;
+- última versión publicada y actividad reciente;
+- idiomas disponibles (inglés, alemán, ruso, chino) y tamaño de cada modelo;
+- si permite **limitar el vocabulario** a una lista de frases, y si en ese modo puede **rechazar** lo que no coincide (por ejemplo, con un comodín como `[unk]` en Vosk);
+- si necesita `SharedArrayBuffer`. **Importante:** GitHub Pages no permite configurar encabezados propios (COOP/COEP), así que un motor que los exija no sirve. Verifícalo;
+- si funciona en Chrome de Android.
+
+**Por qué no Whisper:** pesa más y tiende a "corregir" lo que oye para que suene natural. En una app para aprender, eso escondería justo los errores que queremos detectar. Inclúyelo en el informe solo como referencia, no como finalista.
+
+**Entrega:** la tabla y **dos finalistas** propuestos.
+
+---
+
+## Paso 2 · Banco de pruebas 🛑
+
+Una página aparte en `tools/piloto-voz/` (no dentro de la app) que:
+
+1. Carga el modelo del idioma elegido y muestra cuánto pesó y cuánto tardó en cargar.
+2. **Modo micrófono:** escucha, muestra el texto reconocido y el tiempo de respuesta.
+3. **Modo archivo:** procesa grabaciones WAV de `grabaciones/`, para comparar los motores **con el mismo audio**.
+4. Dos formas de reconocer:
+   - **Libre:** el motor escucha cualquier cosa.
+   - **Limitado:** el motor solo espera las frases de las opciones de esa pregunta de la escena (más el comodín de rechazo, si existe).
+5. Decide si la respuesta se acepta usando **la misma comparación de la app** (`match.ts`), importada sin modificarla.
+6. Registra cada intento en un archivo de resultados (CSV o JSON) dentro de `grabaciones/`.
+
+**El micrófono en el celular necesita HTTPS.** Por la red local (`http://192.168…`) el navegador lo bloquea. Propón la forma más simple y segura de servir el banco de pruebas al celular por HTTPS (por ejemplo, un certificado local para desarrollo) y explícale al usuario los pasos. La página **no debe hacer ninguna petición a internet** al reconocer; compruébalo con el registro de red de puppeteer.
+
+---
+
+## Paso 3 · Lista de frases y grabación 🛑
+
+Genera la lista a partir de las escenas actuales:
+
+| Grupo | Cantidad | Qué es |
+|---|---|---|
+| A · Correctas bien dichas | 10 inglés · 5 alemán | Respuestas correctas de las escenas, pronunciadas con normalidad |
+| B · Respuestas equivocadas | 5 inglés · 3 alemán | Opciones de error de las escenas, dichas con claridad. **No deben aceptarse** |
+| C · Correctas mal pronunciadas | 5 inglés · 2 alemán | Respuestas correctas con un error de pronunciación a propósito (por ejemplo, *"I'm thirty"* dicho como *"I'm dirty"*). **No deben aceptarse** |
+
+- Escenas de inglés: `en-b1-01`, `en-b1-02`, `en-b2-01`, `en-b2-02`. Alemán: `de-a1-01`. Donde haya `{nombre}`, usa "Alex".
+- Muestra la lista con instrucciones claras para el grupo C (qué decir y cómo equivocarse).
+- **El usuario graba** cada frase una vez en la **PC** y una vez en el **celular**, desde el banco de pruebas.
+
+---
+
+## Paso 4 · Medir 🛑
+
+Para cada **finalista × modo (libre / limitado) × equipo (PC / celular)**:
+
+| Medida | Meta para aprobar |
+|---|---|
+| Grupo A aceptado | 85 % o más |
+| Grupo B aceptado (por error) | 10 % o menos |
+| Grupo C aceptado (por error) | 20 % o menos |
+| Tiempo desde que termina de hablar hasta el resultado, en el celular | Menos de 2 segundos |
+| Tamaño del modelo por idioma | 60 MB o menos |
+| Funciona en modo avión | Sí |
+| Peticiones a internet al reconocer | Ninguna |
+| Funciona en GitHub Pages sin encabezados especiales | Sí |
+
+Para ruso y chino: solo confirma que existe un modelo con licencia válida, su tamaño y que carga en el navegador.
+
+---
+
+## Paso 5 · Informe y decisión 🛑
+
+Escribe `docs/piloto-voz-resultados.md` con:
+
+1. La tabla de candidatos (Paso 1).
+2. Los resultados medidos (Paso 4), con números.
+3. Los SHA-256 de los modelos y el resultado de `npm audit`.
+4. **Una recomendación**: motor, modo (libre o limitado) y por qué. Si ninguno cumple, dilo claramente y propone alternativas (por ejemplo, mantener el reconocimiento por internet como opción voluntaria).
+5. Lo que haría falta para integrarlo en la app: peso de descarga por idioma, dónde guardar los modelos para que funcionen sin conexión y cómo encaja con `match.ts`.
+
+**El informe no incluye grabaciones ni transcripciones textuales de la voz del usuario**, solo porcentajes y tiempos.
+
+Al final:
+
+- Commit del banco de pruebas (sin grabaciones ni modelos) y del informe.
+- Pregunta al usuario si se borran las grabaciones de `tools/piloto-voz/grabaciones/`.
+- Push solo con su aprobación.
+
+## Terminado cuando
+
+- [ ] Hay una tabla comparativa con licencias de código y modelo verificadas.
+- [ ] El banco de pruebas funciona en PC y celular, sin internet al reconocer.
+- [ ] Hay resultados medidos de los dos finalistas en ambos modos y equipos.
+- [ ] `docs/piloto-voz-resultados.md` tiene una recomendación clara.
+- [ ] Ni las grabaciones ni los modelos están en git.

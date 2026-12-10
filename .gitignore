@@ -12,3 +12,8 @@ docs/capturas/
 
 # Respaldos personales exportados desde la app
 polyglot-hub-respaldo-*.json
+
+# Piloto de voz: grabaciones (datos personales), modelos (pesados) y audio sintético de prueba
+tools/piloto-voz/grabaciones/
+tools/piloto-voz/modelos/
+tools/piloto-voz/muestras/

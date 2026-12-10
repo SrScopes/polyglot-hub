@@ -1,0 +1,67 @@
+// Abre el banco en Chrome con un perfil temporal, procesa una carpeta sin intervención y muestra el resultado.
+// Registra toda petición de red: cualquiera que no sea a localhost se reporta como salida a internet.
+// Uso: node scripts/probar.mjs [muestras|pc|celular|carga] [en|de|ru|zh]
+//   «carga» solo carga el modelo (para ruso y chino).
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import puppeteer from 'puppeteer-core'
+import { createServer } from 'vite'
+
+const CHROME = process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+const folder = process.argv[2] ?? 'muestras'
+const language = process.argv[3] ?? 'en'
+const pagePath = `index.html?auto=${encodeURIComponent(folder)}&idioma=${encodeURIComponent(language)}`
+const root = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
+
+const server = await createServer({ root, logLevel: 'error' })
+await server.listen()
+const base = server.resolvedUrls.local[0]
+const profile = await mkdtemp(join(tmpdir(), 'piloto-voz-'))
+const browser = await puppeteer.launch({
+  executablePath: CHROME,
+  userDataDir: profile,
+  headless: true,
+  // Ningún nombre fuera de localhost se resuelve: si algo intenta salir, falla y queda registrado.
+  args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost', '--no-first-run'],
+})
+
+const outside = []
+const logs = []
+try {
+  const page = await browser.newPage()
+  const check = (url) => {
+    const { protocol, hostname } = new URL(url)
+    if (['http:', 'https:', 'ws:', 'wss:'].includes(protocol) && hostname !== 'localhost') outside.push(url)
+  }
+  page.on('request', (request) => check(request.url()))
+  page.on('console', (message) => logs.push(`[página] ${message.text()}`))
+  page.on('pageerror', (error) => logs.push(`[error de página] ${error.message}`))
+  page.on('workercreated', (worker) => {
+    logs.push(`[worker creado] ${worker.url().slice(0, 80)}`)
+    worker.on?.('console', (message) => logs.push(`[worker] ${message.text()}`))
+  })
+
+  await page.goto(new URL(pagePath, base).href, { waitUntil: 'load' })
+  // El audio se entrega al ritmo real: cada archivo tarda lo que dura, dos veces (libre y limitado).
+  await page.waitForFunction(() => window.__result !== undefined, { timeout: 10 * 60_000 })
+  await page.evaluate(() => window.__result)
+  const result = await page.evaluate(() => window.__result)
+  if (result.error) console.log(`Error: ${result.error}`)
+  else {
+    console.log(`Modelo cargado en ${result.loadMs} ms. Intentos: ${result.rows.length}`)
+    for (const row of result.rows) {
+      console.log(`${row.archivo.padEnd(26)} ${row.modo.padEnd(9)} app=${row.decisionApp.padEnd(9)} regla=${row.decisionRegla.padEnd(9)} ${String(row.latenciaMs).padStart(5)} ms${row.respondio ? '' : ' (sin respuesta final)'}  «${row.entendio}»${row.noEntendido.length ? `  no se entendió: ${row.noEntendido.join(', ')}` : ''}`)
+    }
+  }
+} finally {
+  await browser.close()
+  await server.close()
+  await rm(profile, { recursive: true, force: true })
+}
+
+const vocabulary = logs.filter((line) => /vocabulary|missing|warning|error/i.test(line))
+console.log(`\nAvisos del motor (${vocabulary.length}):`)
+for (const line of vocabulary.slice(0, 40)) console.log('  ' + line)
+console.log(`\nPeticiones fuera de localhost: ${outside.length}`)
+for (const url of outside) console.log('  ' + url)

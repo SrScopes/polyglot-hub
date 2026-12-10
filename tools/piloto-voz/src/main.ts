@@ -1,0 +1,258 @@
+import type { Model } from 'vosk-browser'
+import type { ChoiceNode } from '../../../src/lib/scenes/types'
+import type { LanguageId } from '../../../src/lib/types'
+import { appDecision, ruleDecision } from './decision'
+import type { Decision, RecognitionMode, RuleDecision } from './decision'
+import { startCapture } from './microphone'
+import { ALL_PHRASES } from './phrases'
+import type { Group, TestPhrase } from './phrases'
+import { loadScene } from './scene'
+import { CHUNK, grammarFor, loadVoskModel, MODELS, recognizeRecording, startSession, UNKNOWN } from './vosk'
+import { encodeWav, readWav } from './wav'
+
+const ENGINE = 'vosk-browser 0.0.8'
+/** Silencio, después de hablar, con el que el micrófono deja de escuchar (como la app, que lo toma de Ajustes). */
+const SILENCE_MS = 1500
+
+const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!
+const deviceSelect = $<HTMLSelectElement>('#device')
+const languageSelect = $<HTMLSelectElement>('#language')
+const phraseSelect = $<HTMLSelectElement>('#phrase')
+
+/** Equipo que procesa: pc o celular. Se recuerda en este navegador. */
+deviceSelect.value = localStorage.getItem('piloto-voz-equipo') ?? (/Android|iPhone/i.test(navigator.userAgent) ? 'celular' : 'pc')
+deviceSelect.addEventListener('change', () => localStorage.setItem('piloto-voz-equipo', deviceSelect.value))
+
+let loaded: { language: LanguageId; model: Model } | null = null
+
+const escape = (text: string) => text.replace(/[&<>"]/g, (letter) => `&#${letter.charCodeAt(0)};`)
+const showHeard = (text: string) =>
+  text ? escape(text).replaceAll(UNKNOWN, `<span class="unk">${UNKNOWN}</span>`) : '<em>(nada)</em>'
+
+function choiceOf(phrase: TestPhrase): ChoiceNode {
+  const node = loadScene(phrase.sceneId).nodes.get(phrase.choiceId)
+  if (node?.type !== 'choice') throw new Error(`${phrase.sceneId} no tiene la pregunta ${phrase.choiceId}.`)
+  return node
+}
+
+/** ¿Hizo lo que debía? A debe aceptarse; B, C y X no. */
+function isExpected(group: Group, decision: Decision): boolean {
+  const accepted = decision === 'correcto' || decision === 'rama'
+  return group === 'A' ? decision === 'correcto' : !accepted
+}
+
+interface Attempt {
+  fecha: string
+  equipo: string
+  motor: string
+  modelo: string
+  idioma: LanguageId
+  fuente: 'microfono' | 'archivo'
+  carpeta: string | null
+  archivo: string
+  frase: string
+  grupo: Group
+  modo: RecognitionMode
+  entendio: string
+  decisionApp: Decision
+  decisionRegla: Decision
+  noEntendido: string[]
+  latenciaMs: number
+  /** false si el motor no respondió tras el último pedazo de audio: esa latencia no vale. */
+  respondio: boolean
+  audioMs: number
+}
+
+async function evaluate(
+  phrase: TestPhrase,
+  mode: RecognitionMode,
+  heard: string,
+  extra: Pick<Attempt, 'fuente' | 'carpeta' | 'archivo' | 'latenciaMs' | 'respondio' | 'audioMs'>,
+): Promise<Attempt & { rule: RuleDecision }> {
+  const choice = choiceOf(phrase)
+  const rule = ruleDecision(choice, heard, phrase.language, mode)
+  const attempt: Attempt = {
+    fecha: new Date().toISOString(),
+    equipo: deviceSelect.value,
+    motor: ENGINE,
+    modelo: MODELS[phrase.language],
+    idioma: phrase.language,
+    frase: phrase.id,
+    grupo: phrase.group,
+    modo: mode,
+    entendio: heard,
+    decisionApp: appDecision(choice, heard, phrase.language),
+    decisionRegla: rule.decision,
+    noEntendido: rule.notUnderstood,
+    ...extra,
+    latenciaMs: Math.round(extra.latenciaMs),
+    audioMs: Math.round(extra.audioMs),
+  }
+  await fetch('/api/resultados', { method: 'POST', body: JSON.stringify(attempt) })
+  return { ...attempt, rule }
+}
+
+const mark = (group: Group, decision: Decision) =>
+  `<span class="${isExpected(group, decision) ? 'ok' : 'bad'}">${decision}</span>`
+
+function resultRow(attempt: Attempt) {
+  return `<tr><td>${attempt.frase}</td><td>${attempt.grupo}</td><td>${attempt.modo}</td>
+    <td>${showHeard(attempt.entendio)}</td><td>${mark(attempt.grupo, attempt.decisionApp)}</td>
+    <td>${mark(attempt.grupo, attempt.decisionRegla)}${attempt.noEntendido.length ? `<br>no se entendió: ${escape(attempt.noEntendido.join(', '))}` : ''}</td>
+    <td>${attempt.latenciaMs}</td></tr>`
+}
+const tableHead = '<tr><th>Frase</th><th>Grupo</th><th>Modo</th><th>Entendió</th><th>App</th><th>Con regla [unk]</th><th>Latencia ms</th></tr>'
+
+// ——— 1 · Modelo ———
+
+async function loadModel(language: LanguageId) {
+  const status = $('#model-status')
+  loaded?.model.terminate()
+  loaded = null
+  status.textContent = 'Cargando…'
+  const notes: { modelo: string; tarBytes: number; tarSha256: string }[] = await (await fetch('/api/modelos')).json()
+  const note = notes.find((item) => item.modelo === MODELS[language])
+  const { model, loadMs } = await loadVoskModel(language)
+  loaded = { language, model }
+  status.innerHTML = `${MODELS[language]} · <strong>${((note?.tarBytes ?? 0) / 1024 / 1024).toFixed(1)} MB</strong> ·
+    cargó en <strong>${(loadMs / 1000).toFixed(1)} s</strong><br><small>SHA-256 ${note?.tarSha256 ?? '?'}</small>`
+  const phrases = ALL_PHRASES.filter((phrase) => phrase.language === language)
+  phraseSelect.innerHTML = phrases.map((phrase) => `<option value="${phrase.id}">${phrase.group} · ${phrase.id}</option>`).join('')
+  $('#mic-section').hidden = phrases.length === 0
+  $('#file-section').hidden = phrases.length === 0
+  showPhrase()
+  return { loadMs }
+}
+
+$('#load').addEventListener('click', () => {
+  loadModel(languageSelect.value as LanguageId).catch((error: unknown) => {
+    $('#model-status').textContent = `No cargó: ${String(error)}`
+  })
+})
+
+// ——— 2 · Micrófono ———
+
+const currentPhrase = () => ALL_PHRASES.find((phrase) => phrase.id === phraseSelect.value)
+
+function showPhrase() {
+  const phrase = currentPhrase()
+  $('#phrase-card').innerHTML = phrase
+    ? `<p lang="${phrase.language}"><strong>Di:</strong> ${escape(phrase.say)}</p>${phrase.howTo ? `<p><strong>Cómo equivocarte:</strong> ${escape(phrase.howTo)}</p>` : ''}`
+    : ''
+  $('#live').setAttribute('lang', phrase?.language ?? 'en')
+}
+phraseSelect.addEventListener('change', showPhrase)
+
+let stopRecording: (() => void) | null = null
+
+$('#record').addEventListener('click', async () => {
+  const phrase = currentPhrase()
+  if (!phrase || !loaded || stopRecording) return
+  const mode = $<HTMLSelectElement>('#mic-mode').value as RecognitionMode
+  const live = $('#live')
+  const output = $('#mic-result')
+  output.innerHTML = ''
+  live.textContent = 'Escuchando…'
+  let session: ReturnType<typeof startSession> | null = null
+  try {
+    let stop!: () => void
+    const finished = new Promise<void>((resolve) => (stop = resolve))
+    const capture = await startCapture({ onChunk: (samples) => session?.feed(samples), onSilence: stop, silenceMs: SILENCE_MS })
+    session = startSession(loaded.model, capture.sampleRate, mode === 'limitado' ? grammarFor(choiceOf(phrase)) : undefined)
+    session.onPartial((text) => (live.textContent = text))
+    stopRecording = stop
+    $<HTMLButtonElement>('#stop').disabled = false
+    $<HTMLButtonElement>('#record').disabled = true
+    await finished
+
+    const samples = capture.stop()
+    const heard = await session.finish()
+    const audioMs = (samples.length / capture.sampleRate) * 1000
+    await fetch(`/api/grabaciones/${deviceSelect.value}/${phrase.id}`, {
+      method: 'PUT',
+      body: encodeWav({ samples, sampleRate: capture.sampleRate }),
+    })
+    const attempt = await evaluate(phrase, mode, heard.text, {
+      fuente: 'microfono',
+      carpeta: null,
+      archivo: `${deviceSelect.value}/${phrase.id}.wav`,
+      latenciaMs: heard.latencyMs,
+      respondio: heard.answered,
+      audioMs,
+    })
+    live.textContent = ''
+    output.innerHTML = `<div class="table"><table>${tableHead}${resultRow(attempt)}</table></div>
+      <p class="note">Grabación guardada en grabaciones/${deviceSelect.value}/${phrase.id}.wav</p>`
+  } catch (error) {
+    live.textContent = `No se pudo usar el micrófono: ${String(error)}`
+  } finally {
+    stopRecording = null
+    $<HTMLButtonElement>('#stop').disabled = true
+    $<HTMLButtonElement>('#record').disabled = false
+  }
+})
+$('#stop').addEventListener('click', () => stopRecording?.())
+
+// ——— 3 · Archivos ———
+
+/** La frase de un archivo: «<id>.wav» o, en las muestras, «<id>-<voz>.wav». */
+function phraseOfFile(file: string): TestPhrase | undefined {
+  const name = file.replace(/\.wav$/, '')
+  return ALL_PHRASES.filter((phrase) => name === phrase.id || name.startsWith(`${phrase.id}-`)).sort(
+    (a, b) => b.id.length - a.id.length,
+  )[0]
+}
+
+async function processFolder(folder: string) {
+  if (!loaded) throw new Error('Primero carga un modelo.')
+  const { language, model } = loaded
+  const status = $('#file-status')
+  const files: string[] = await (await fetch(`/api/audios/${folder}`)).json()
+  const pending = files.flatMap((file) => {
+    const phrase = phraseOfFile(file)
+    return phrase?.language === language ? [{ file, phrase }] : []
+  })
+  const rows: Attempt[] = []
+  const output = $('#file-result')
+  output.innerHTML = ''
+  for (const [index, { file, phrase }] of pending.entries()) {
+    const path = folder === 'muestras' ? `/muestras/${file}` : `/grabaciones/${folder}/${file}`
+    const audio = readWav(await (await fetch(path)).arrayBuffer())
+    for (const mode of ['libre', 'limitado'] as const) {
+      status.textContent = `${index + 1} de ${pending.length} · ${file} · ${mode}`
+      const grammar = mode === 'limitado' ? grammarFor(choiceOf(phrase)) : undefined
+      const heard = await recognizeRecording(model, audio.samples, audio.sampleRate, grammar)
+      rows.push(
+        await evaluate(phrase, mode, heard.text, {
+          fuente: 'archivo',
+          carpeta: folder,
+          archivo: file,
+          latenciaMs: heard.latencyMs,
+          respondio: heard.answered,
+          audioMs: (audio.samples.length / audio.sampleRate) * 1000,
+        }),
+      )
+      output.innerHTML = `<div class="table"><table>${tableHead}${rows.map(resultRow).join('')}</table></div>`
+    }
+  }
+  status.textContent = pending.length ? `Listo: ${rows.length} intentos guardados en grabaciones/resultados.jsonl.` : 'No hay audios de este idioma en esa carpeta.'
+  return rows
+}
+
+$('#process').addEventListener('click', () => {
+  processFolder($<HTMLSelectElement>('#folder').value).catch((error: unknown) => {
+    $('#file-status').textContent = `Error: ${String(error)}`
+  })
+})
+
+// ——— Prueba automática (scripts/probar.mjs): ?auto=muestras ———
+
+const page = window as typeof window & { __result?: Promise<unknown> }
+const auto = new URLSearchParams(location.search).get('auto')
+if (auto) {
+  page.__result = (async () => {
+    const { loadMs } = await loadModel((new URLSearchParams(location.search).get('idioma') ?? 'en') as LanguageId)
+    const rows = auto === 'carga' ? [] : await processFolder(auto)
+    return { loadMs: Math.round(loadMs), chunk: CHUNK, rows }
+  })().catch((error: unknown) => ({ error: String(error) }))
+}

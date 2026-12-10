@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Piloto de voz · Banco de pruebas</title>
+    <link rel="stylesheet" href="/src/bench.css" />
+  </head>
+  <body>
+    <h1>Piloto de voz</h1>
+    <p class="note">Banco de pruebas aparte de la app. Reconoce dentro de este equipo con vosk-browser; nada sale a internet.</p>
+
+    <section>
+      <h2>1 · Equipo y modelo</h2>
+      <label>Este equipo es
+        <select id="device"><option value="pc">PC</option><option value="celular">Celular</option></select>
+      </label>
+      <label>Idioma
+        <select id="language">
+          <option value="en">Inglés</option><option value="de">Alemán</option>
+          <option value="ru">Ruso (solo carga)</option><option value="zh">Chino (solo carga)</option>
+        </select>
+      </label>
+      <button id="load">Cargar modelo</button>
+      <p id="model-status" role="status"></p>
+    </section>
+
+    <section id="mic-section" hidden>
+      <h2>2 · Micrófono</h2>
+      <label>Frase <select id="phrase"></select></label>
+      <div id="phrase-card" class="card"></div>
+      <label>Modo
+        <select id="mic-mode"><option value="limitado">Limitado</option><option value="libre">Libre</option></select>
+      </label>
+      <div class="buttons">
+        <button id="record">Grabar</button>
+        <button id="stop" disabled>Terminé</button>
+      </div>
+      <p id="live" class="live" lang="en"></p>
+      <div id="mic-result"></div>
+    </section>
+
+    <section id="file-section" hidden>
+      <h2>3 · Archivos</h2>
+      <p class="note">Procesa con los dos modos las grabaciones de la carpeta elegida, al ritmo real del audio.</p>
+      <label>Carpeta
+        <select id="folder">
+          <option value="pc">Grabaciones de la PC</option>
+          <option value="celular">Grabaciones del celular</option>
+          <option value="muestras">Muestras sintéticas</option>
+        </select>
+      </label>
+      <button id="process">Procesar</button>
+      <p id="file-status" role="status"></p>
+      <div id="file-result"></div>
+    </section>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

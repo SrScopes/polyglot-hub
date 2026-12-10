@@ -1,0 +1,19 @@
+{
+  "name": "piloto-voz",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Banco de pruebas para elegir un reconocimiento de voz sin internet. No forma parte de la app.",
+  "scripts": {
+    "dev": "vite",
+    "celular": "vite --mode celular"
+  },
+  "dependencies": {
+    "vosk-browser": "0.0.8"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-basic-ssl": "2.3.0",
+    "puppeteer-core": "26.1.0",
+    "vite": "8.4.2"
+  }
+}
