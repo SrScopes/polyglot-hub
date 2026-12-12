@@ -17,3 +17,5 @@ polyglot-hub-respaldo-*.json
 tools/piloto-voz/grabaciones/
 tools/piloto-voz/modelos/
 tools/piloto-voz/muestras/
+# Piloto de voz: clips de Common Voice (no se vuelven a compartir)
+tools/piloto-voz/nativos/

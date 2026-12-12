@@ -189,4 +189,32 @@ Al final:
   en la app.
 - En el Paso 4, medir aparte la primera carga del modelo (con descarga) y las siguientes (desde el navegador).
 
-**Siguiente:** el usuario graba las 30 frases en la PC y en el celular; después, Paso 4 (medir).
+**Grabación (11 dic 2026):** las 30 frases están grabadas en la PC y en el celular. Al repetir una frase, el WAV nuevo
+reemplaza al anterior: en el Paso 4 se miden los WAV que quedaron, procesándolos otra vez, y no las filas viejas del
+micrófono en `resultados.jsonl`.
+
+**Hallazgos para el informe (Paso 5)**
+
+- En modo limitado, los errores finos de pronunciación se aceptan como correctos: `de-c-01` (la «g» de «Bauingenieur»
+  dicha como la «j» del español), `en-c-01` («working» dicho como «walking») y `en-c-05` («very» dicho como «berry»).
+  Vosk reconoce **palabras**, no evalúa **fonemas**: con la gramática limitada elige la frase más parecida de la lista,
+  y la mala pronunciación cae en la palabra correcta.
+- Ideas para la integración, sin implementar:
+  1. **Palabras trampa:** agregar a la gramática limitada las formas mal pronunciadas típicas («walking», «berry»…),
+     para que el motor tenga dónde caer cuando se pronuncia mal.
+  2. **Más adelante:** evaluar la pronunciación por fonema.
+
+**Voces nativas (Common Voice)**
+
+- Prueba extra, reportada aparte de las grabaciones del usuario: 50 clips validados por idioma en modo libre, más los
+  clips validados de Spontaneous Speech 3.0 en alemán. En ruso y chino reemplaza la prueba de «solo carga».
+- Conjuntos (CC0-1.0, de Mozilla Data Collective): Scripted Speech 26.0 Southern American English, 27.0 German (o un
+  delta de alemán, si existe), 27.0 Russian, 26.0 Beijing Chinese y Spontaneous Speech 3.0 German.
+- Los clips elegidos van en `tools/piloto-voz/nativos/`, que git ignora. Los archivos descargados se quedan fuera del
+  repositorio.
+- **Uso permitido:** los términos de los conjuntos prohíben volver a compartirlos, intentar identificar a los hablantes
+  y **crear o publicar sistemas de clonación de voz con estos datos**. Estos clips **solo se usan para medir
+  reconocimiento**, nunca para el futuro piloto de voces (Piper/Kokoro). Por eso el banco no los sirve a la red local
+  (`npm run celular`).
+
+**Siguiente:** Paso 4 (medir), con las grabaciones del usuario y las voces nativas.
