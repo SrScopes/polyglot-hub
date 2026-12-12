@@ -1,14 +1,13 @@
 import type { Model } from 'vosk-browser'
-import type { ChoiceNode } from '../../../src/lib/scenes/types'
 import type { LanguageId } from '../../../src/lib/types'
 import { appDecision, ruleDecision } from './decision'
 import type { Decision, RecognitionMode, RuleDecision } from './decision'
+import { coverage, processTrapFolder, processTrapNatives, trapFinderFor } from './medir-trampas'
 import { startCapture } from './microphone'
 import { countErrors, decodeClip, nativeDecision } from './natives'
 import type { NativeList } from './natives'
-import { ALL_PHRASES } from './phrases'
+import { ALL_PHRASES, choiceOf, phraseOfFile } from './phrases'
 import type { Group, TestPhrase } from './phrases'
-import { loadScene } from './scene'
 import { CHUNK, grammarFor, loadVoskModel, MODELS, recognizeRecording, startSession, UNKNOWN } from './vosk'
 import { encodeWav, readWav } from './wav'
 
@@ -30,12 +29,6 @@ let loaded: { language: LanguageId; model: Model } | null = null
 const escape = (text: string) => text.replace(/[&<>"]/g, (letter) => `&#${letter.charCodeAt(0)};`)
 const showHeard = (text: string) =>
   text ? escape(text).replaceAll(UNKNOWN, `<span class="unk">${UNKNOWN}</span>`) : '<em>(nada)</em>'
-
-function choiceOf(phrase: TestPhrase): ChoiceNode {
-  const node = loadScene(phrase.sceneId).nodes.get(phrase.choiceId)
-  if (node?.type !== 'choice') throw new Error(`${phrase.sceneId} no tiene la pregunta ${phrase.choiceId}.`)
-  return node
-}
 
 /** ¿Hizo lo que debía? A debe aceptarse; B, C y X no. */
 function isExpected(group: Group, decision: Decision): boolean {
@@ -128,7 +121,7 @@ async function loadModel(language: LanguageId) {
   $('#mic-section').hidden = phrases.length === 0
   $('#file-section').hidden = phrases.length === 0
   showPhrase()
-  return { loadMs }
+  return { loadMs, model }
 }
 
 $('#load').addEventListener('click', () => {
@@ -201,14 +194,6 @@ $('#record').addEventListener('click', async () => {
 $('#stop').addEventListener('click', () => stopRecording?.())
 
 // ——— 3 · Archivos ———
-
-/** La frase de un archivo: «<id>.wav» o, en las muestras, «<id>-<voz>.wav». */
-function phraseOfFile(file: string): TestPhrase | undefined {
-  const name = file.replace(/\.wav$/, '')
-  return ALL_PHRASES.filter((phrase) => name === phrase.id || name.startsWith(`${phrase.id}-`)).sort(
-    (a, b) => b.id.length - a.id.length,
-  )[0]
-}
 
 async function processFolder(folder: string) {
   if (!loaded) throw new Error('Primero carga un modelo.')
@@ -323,6 +308,24 @@ if (auto) {
     if (auto === 'nativos') {
       const { loadMs, rows } = await processNatives(params.get('conjunto') ?? '')
       return { loadMs: Math.round(loadMs), chunk: CHUNK, crossOriginIsolated: isolated, natives: rows }
+    }
+    // Palabras trampa (docs/piloto-voz-trampas.md): resultados aparte de los del Paso 4.
+    const status = (text: string) => ($('#file-status').textContent = text)
+    if (auto === 'cobertura') {
+      const language = (params.get('idioma') ?? 'en') as LanguageId
+      return { coverage: coverage(language, await trapFinderFor(language)) }
+    }
+    if (auto === 'trampas') {
+      const language = (params.get('idioma') ?? 'en') as LanguageId
+      const { loadMs, model } = await loadModel(language)
+      const trapRows = await processTrapFolder(model, language, params.get('carpeta') ?? 'pc', deviceSelect.value, status)
+      return { loadMs: Math.round(loadMs), trapRows }
+    }
+    if (auto === 'trampas-nativos') {
+      const list: NativeList = await (await fetch(`/nativos/${encodeURIComponent(params.get('conjunto') ?? '')}/lista.json`)).json()
+      const { loadMs, model } = await loadModel(list.idioma)
+      const trapRows = await processTrapNatives(model, list, deviceSelect.value, status)
+      return { loadMs: Math.round(loadMs), trapRows }
     }
     const { loadMs } = await loadModel((params.get('idioma') ?? 'en') as LanguageId)
     const rows = auto === 'carga' ? [] : await processFolder(auto)

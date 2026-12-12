@@ -88,6 +88,17 @@ export function benchApi(root: string, { shareNatives }: { shareNatives: boolean
       await appendFile(join(natives, 'resultados.jsonl'), JSON.stringify(attempt) + '\n')
       return send(response, 200, { ok: true })
     }
+    // POST /api/trampas/grabaciones y /api/trampas/nativos: experimento de palabras trampa, en archivos aparte de los
+    // del Paso 4 (grabaciones/resultados-trampas.jsonl y nativos/resultados-trampas.jsonl).
+    if (request.method === 'POST' && resource === 'trampas' && (folder === 'grabaciones' || folder === 'nativos') && !id) {
+      const body = await readBody(request, MAX_RESULT_BYTES)
+      const attempt: unknown = JSON.parse(body.toString('utf8'))
+      if (typeof attempt !== 'object' || attempt === null) return send(response, 400, { error: 'Intento inválido.' })
+      const directory = folder === 'grabaciones' ? recordings : natives
+      await mkdir(directory, { recursive: true })
+      await appendFile(join(directory, 'resultados-trampas.jsonl'), JSON.stringify(attempt) + '\n')
+      return send(response, 200, { ok: true })
+    }
     send(response, 404, { error: 'No existe.' })
   }
 

@@ -67,10 +67,14 @@ export function countErrors(reference: string, heard: string, language: Language
  * Es el equivalente del grupo A para una voz nativa. matchSpoken (vía appDecision) se usa sin cambios.
  */
 export function nativeDecision(sentence: string, heard: string, language: LanguageId): Decision {
-  const choice: ChoiceNode = {
+  return appDecision(nativeChoice(sentence), heard, language)
+}
+
+/** Una pregunta con una sola opción, la frase del clip, como respuesta correcta. */
+export function nativeChoice(sentence: string): ChoiceNode {
+  return {
     id: 'nativo',
     type: 'choice',
     options: [{ text: sentence, es: '', explanation: '', accept: [], result: 'correcto', next: 'fin' }],
   }
-  return appDecision(choice, heard, language)
 }

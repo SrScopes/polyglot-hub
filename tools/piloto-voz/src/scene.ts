@@ -16,6 +16,14 @@ export function loadScene(id: string): Scene {
   throw new Error(`No existe la escena ${id}.`)
 }
 
+/** Todas las escenas de un idioma, ya con «Alex». */
+export function scenesOf(language: Scene['language']): Scene[] {
+  return Object.values(FILES)
+    .map((content) => parseScene(JSON.parse(content)))
+    .filter((scene) => scene.language === language)
+    .map((scene) => personalizeScene(scene, TEST_NAME))
+}
+
 export function choicesOf(scene: Scene): ChoiceNode[] {
   return [...scene.nodes.values()].filter((node): node is ChoiceNode => node.type === 'choice')
 }

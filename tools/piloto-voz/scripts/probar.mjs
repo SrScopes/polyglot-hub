@@ -3,7 +3,11 @@
 // Uso: node scripts/probar.mjs [muestras|pc|celular|carga] [en|de|ru|zh]
 //      node scripts/probar.mjs nativos <conjunto>      (clips de nativos/<conjunto>/, modo libre)
 //   «carga» solo carga el modelo, dos veces: la primera con descarga y la segunda desde el navegador.
-import { mkdtemp, rm } from 'node:fs/promises'
+// Palabras trampa (docs/piloto-voz-trampas.md), con resultados aparte de los del Paso 4:
+//      node scripts/probar.mjs trampas <pc|celular> <en|de>   mis grabaciones, sin y con trampas
+//      node scripts/probar.mjs trampas-nativos <conjunto>      clips nativos en modo limitado, sin y con trampas
+//      node scripts/probar.mjs cobertura <en|de>               trampas por contraste en todas las escenas (sin audio)
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import puppeteer from 'puppeteer-core'
@@ -20,10 +24,14 @@ class ReloadError extends Error {
 const CHROME = process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 const folder = process.argv[2] ?? 'muestras'
 const language = process.argv[3] ?? 'en'
-const pagePath =
-  folder === 'nativos'
-    ? `index.html?auto=nativos&conjunto=${encodeURIComponent(language)}`
-    : `index.html?auto=${encodeURIComponent(folder)}&idioma=${encodeURIComponent(language)}`
+const third = process.argv[4] ?? 'en'
+const pages = {
+  nativos: `index.html?auto=nativos&conjunto=${encodeURIComponent(language)}`,
+  trampas: `index.html?auto=trampas&carpeta=${encodeURIComponent(language)}&idioma=${encodeURIComponent(third)}`,
+  'trampas-nativos': `index.html?auto=trampas-nativos&conjunto=${encodeURIComponent(language)}`,
+  cobertura: `index.html?auto=cobertura&idioma=${encodeURIComponent(language)}`,
+}
+const pagePath = pages[folder] ?? `index.html?auto=${encodeURIComponent(folder)}&idioma=${encodeURIComponent(language)}`
 const root = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
 
 const server = await createServer({ root, logLevel: 'error' })
@@ -93,7 +101,26 @@ try {
   }
   const result = await run()
   if (result.error) console.log(`Error: ${result.error}`)
-  else if (result.natives) {
+  else if (result.coverage) {
+    const file = join(root, 'grabaciones', `trampas-cobertura-${result.coverage.idioma}.json`)
+    await writeFile(file, JSON.stringify(result.coverage, null, 2) + '\n')
+    const { escenas, preguntas, conTrampa, variantesMediana, variantesMaximo, porContraste } = result.coverage
+    console.log(`Lista ${result.coverage.lista} · ${escenas} escenas · ${preguntas} preguntas · ${conTrampa} con alguna trampa`)
+    console.log(`Variantes agregadas por pregunta: mediana ${variantesMediana}, máximo ${variantesMaximo}`)
+    for (const [id, { preguntas: count, trampas }] of Object.entries(porContraste)) {
+      console.log(`  ${id.padEnd(15)} ${String(count).padStart(3)} preguntas · ${String(trampas).padStart(4)} trampas`)
+    }
+    console.log(`Guardado en ${relative(root, file)}`)
+  } else if (result.trapRows) {
+    console.log(`Modelo cargado en ${result.loadMs} ms. Intentos: ${result.trapRows.length}`)
+    for (const row of result.trapRows) {
+      const app = 'decisionRegla' in row ? row.decisionRegla : row.decisionApp
+      console.log(
+        `${row.archivo.padEnd(30)} ${row.condicion.padEnd(9)} sin regla=${app.padEnd(9)} con regla=${row.decisionTrampa.padEnd(9)}` +
+          ` trampas oídas ${row.trampasOidas.length}/${row.trampasPregunta.length}${row.fraseEntera ? '' : ' · mezcla'}${row.respondio ? '' : ' (sin respuesta final)'}`,
+      )
+    }
+  } else if (result.natives) {
     console.log(`Modelo cargado en ${result.loadMs} ms. crossOriginIsolated: ${result.crossOriginIsolated}. Clips: ${result.natives.length}`)
     const errors = result.natives.reduce((sum, row) => sum + row.errores, 0)
     const total = result.natives.reduce((sum, row) => sum + row.total, 0)

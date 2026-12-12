@@ -1,6 +1,8 @@
 import { matchSpoken, validPhrases } from '../../../src/lib/scenes/match'
 import type { ChoiceNode } from '../../../src/lib/scenes/types'
 import type { LanguageId } from '../../../src/lib/types'
+import { trapsHeard } from './trampas'
+import type { Trap } from './trampas'
 import { toVoskWords, UNKNOWN } from './vosk'
 
 /** Lo que haría la app: el tipo de la opción reconocida, o «repetir» si no está claro. */
@@ -18,6 +20,23 @@ export interface RuleDecision {
   decision: Decision
   /** Palabras de la frase más parecida que el motor no entendió (marcadas con [unk]). */
   notUnderstood: string[]
+}
+
+export interface TrapDecision {
+  decision: Decision
+  /** Las trampas que se oyeron: la palabra que se marcaría como mal pronunciada y sus contrastes. */
+  heardTraps: Trap[]
+}
+
+/**
+ * Regla de la trampa (decisión del usuario, 12 dic 2026), solo en el banco: si lo entendido contiene una palabra
+ * trampa, no se acepta ni cuenta como error; se pide repetir y se marca la palabra. Si no, decide la regla [unk].
+ * Se aplica a las palabras tal como las da Vosk, antes de simplify(), que igualaría «schön» y «schon».
+ */
+export function trapDecision(choice: ChoiceNode, heard: string, language: LanguageId, traps: Trap[]): TrapDecision {
+  const heardTraps = trapsHeard(heard, traps)
+  if (heardTraps.length) return { decision: 'repetir', heardTraps }
+  return { decision: ruleDecision(choice, heard, language, 'limitado').decision, heardTraps }
 }
 
 /** Palabras en común, en orden (subsecuencia común más larga). Devuelve qué palabras de `phrase` entraron. */

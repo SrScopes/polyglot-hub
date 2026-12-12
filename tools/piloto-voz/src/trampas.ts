@@ -72,6 +72,78 @@ export function expandPairs(contrast: Contrast, known: (word: string) => boolean
   return [...found.values()]
 }
 
+/** Una palabra trampa de una pregunta: qué palabra de la frase correcta reemplaza y qué contrastes la generaron. */
+export interface Trap {
+  word: string
+  replaces: string
+  contrasts: string[]
+}
+
+/** Para una palabra correcta: sus trampas, cada una con los contrastes que la generan. */
+export type TrapFinder = (word: string) => Map<string, Set<string>>
+
+/** Prepara la búsqueda de trampas de un idioma: los pares se expanden una sola vez. */
+export function makeTrapFinder(contrasts: Contrast[], known: (word: string) => boolean): TrapFinder {
+  const fromPairs = new Map<string, Map<string, Set<string>>>()
+  for (const contrast of contrasts) {
+    for (const { correct, trap } of expandPairs(contrast, known)) {
+      const traps = fromPairs.get(correct) ?? new Map<string, Set<string>>()
+      traps.set(trap, (traps.get(trap) ?? new Set<string>()).add(contrast.id))
+      fromPairs.set(correct, traps)
+    }
+  }
+  return (word) => {
+    const found = new Map<string, Set<string>>()
+    for (const [trap, ids] of fromPairs.get(word) ?? []) found.set(trap, new Set(ids))
+    for (const contrast of contrasts) {
+      for (const trap of applyRules(contrast, word, known)) found.set(trap, (found.get(trap) ?? new Set<string>()).add(contrast.id))
+    }
+    return found
+  }
+}
+
+export interface TrapGrammar {
+  /** La gramática de siempre (todas las frases de la pregunta y [unk]) más una variante por trampa. */
+  grammar: string[]
+  traps: Trap[]
+}
+
+/**
+ * Agrega las trampas a la gramática. Cada trampa entra como una variante de la frase correcta con UNA palabra cambiada.
+ * `correctPhrases`: las frases que valen como respuesta correcta, ya en palabras de Vosk.
+ * `forbidden`: las palabras de todas las frases de la pregunta; una trampa nunca puede ser una de ellas.
+ */
+export function addTraps(
+  baseGrammar: string[],
+  correctPhrases: string[],
+  forbidden: Set<string>,
+  findTraps: TrapFinder,
+  unknown: string,
+): TrapGrammar {
+  const variants: string[] = []
+  const traps = new Map<string, Trap>()
+  for (const phrase of correctPhrases) {
+    const words = phrase.split(' ')
+    words.forEach((word, index) => {
+      for (const [trap, contrasts] of findTraps(word)) {
+        if (forbidden.has(trap)) continue
+        variants.push([...words.slice(0, index), trap, ...words.slice(index + 1)].join(' '))
+        const key = `${word}>${trap}`
+        const known = traps.get(key)
+        traps.set(key, { word: trap, replaces: word, contrasts: [...new Set([...(known?.contrasts ?? []), ...contrasts])].sort() })
+      }
+    })
+  }
+  const base = baseGrammar.filter((phrase) => phrase !== unknown)
+  return { grammar: [...new Set([...base, ...variants]), unknown], traps: [...traps.values()] }
+}
+
+/** Las trampas que aparecen en lo que entendió el motor. */
+export function trapsHeard(heard: string, traps: Trap[]): Trap[] {
+  const words = new Set(heard.split(/\s+/).filter(Boolean))
+  return traps.filter((trap) => words.has(trap.word))
+}
+
 /** Lo que dan las reglas de escritura para una palabra: una trampa por cada lugar donde coincide cada regla. */
 export function applyRules(contrast: Contrast, word: string, known: (word: string) => boolean): string[] {
   const results: string[] = []
