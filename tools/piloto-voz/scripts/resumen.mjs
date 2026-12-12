@@ -160,6 +160,23 @@ console.log(
 )
 console.log()
 
+// ——— Prueba de bloqueo (scripts/probar-bloqueo.mjs) ———
+
+const block = JSON.parse(await readFile(join(root, 'nativos', 'bloqueo.json'), 'utf8').catch(() => 'null'))
+console.log('## Prueba de bloqueo: la llave y los clips nativos\n')
+if (!block) console.log('Todavía no se corre `node scripts/probar-bloqueo.mjs`.\n')
+else {
+  const failed = block.filas.filter((row) => !row.ok).length
+  console.log(`Corrida: ${block.fecha.slice(0, 16).replace('T', ' ')} UTC · llave usada: ${block.llave} · ${failed ? `❌ ${failed} fallaron` : `✅ las ${block.filas.length} pasaron`}\n`)
+  console.log(
+    table(
+      ['Modo', 'Ruta', 'Respuesta', 'Esperado', ''],
+      block.filas.map((row) => [row.modo, `\`${row.ruta}\``, String(row.estado), row.esperado, check(row.ok)]),
+    ),
+  )
+  console.log()
+}
+
 // ——— Voces nativas (Common Voice), aparte ———
 
 const natives = latest(await readJsonl(join(root, 'nativos', 'resultados.jsonl')), (row) => [row.equipo, row.conjunto, row.archivo].join('|'))

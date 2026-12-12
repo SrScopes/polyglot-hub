@@ -26,6 +26,8 @@ const browser = await puppeteer.launch({
   executablePath: CHROME,
   userDataDir: profile,
   headless: true,
+  // La página procesa el audio al ritmo real: una carpeta completa tarda varios minutos (el valor por defecto son 3).
+  protocolTimeout: 40 * 60_000,
   // Ningún nombre fuera de localhost se resuelve: si algo intenta salir, falla y queda registrado.
   args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost', '--no-first-run'],
 })

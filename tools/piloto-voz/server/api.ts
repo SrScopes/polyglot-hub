@@ -96,18 +96,18 @@ export function benchApi(root: string, { shareNatives }: { shareNatives: boolean
     configureServer(server) {
       // Va antes que todo lo de Vite. Se revisa la ruta decodificada y en minúsculas, porque Windows no distingue
       // mayúsculas: «/NATIVOS/…», «/%6eativos/…» o «/@fs/…/nativos/…» también se rechazan.
-      if (!shareNatives) {
-        server.middlewares.use((request, response, next) => {
-          let path = request.url ?? '/'
-          try {
-            path = decodeURIComponent(path)
-          } catch {
-            return send(response, 400, { error: 'Ruta inválida.' })
-          }
-          if (path.toLowerCase().includes('nativos')) return send(response, 403, { error: 'Los clips nativos solo se usan en la PC.' })
-          next()
-        })
-      }
+      server.middlewares.use((request, response, next) => {
+        let path = request.url ?? '/'
+        try {
+          path = decodeURIComponent(path).toLowerCase()
+        } catch {
+          return send(response, 400, { error: 'Ruta inválida.' })
+        }
+        // Llaves (.env.mdc): nunca, en ningún modo. Vite ya las niega; esta es una segunda protección.
+        if (/(^|[/\\])\.env/.test(path)) return send(response, 403, { error: 'No disponible.' })
+        if (!shareNatives && path.includes('nativos')) return send(response, 403, { error: 'Los clips nativos solo se usan en la PC.' })
+        next()
+      })
       server.middlewares.use('/api', (request, response) => {
         handle(request, response).catch((error: unknown) => send(response, 500, { error: String(error) }))
       })
