@@ -206,12 +206,21 @@ micrófono en `resultados.jsonl`.
 
 **Voces nativas (Common Voice)**
 
-- Prueba extra, reportada aparte de las grabaciones del usuario: 50 clips validados por idioma en modo libre, más los
-  clips validados de Spontaneous Speech 3.0 en alemán. En ruso y chino reemplaza la prueba de «solo carga».
-- Conjuntos (CC0-1.0, de Mozilla Data Collective): Scripted Speech 26.0 Southern American English, 27.0 German (o un
-  delta de alemán, si existe), 27.0 Russian, 26.0 Beijing Chinese y Spontaneous Speech 3.0 German.
+- Prueba extra, reportada aparte de las grabaciones del usuario: 50 clips validados por idioma en modo libre. En ruso y
+  chino reemplaza la prueba de «solo carga».
+- Conjuntos (CC0-1.0, de Mozilla Data Collective):
+
+  | Idioma | Conjunto | Id en la API | Estado |
+  |---|---|---|---|
+  | Inglés | Scripted Speech 26.0 – Southern American English | `cmryvrc6i014vo90786kriix5` | Descargado |
+  | Chino | Scripted Speech 26.0 – Beijing Chinese | `cmruwsbag00c8md07lk1n7i1e` | Descargado |
+  | Alemán | Pendiente: confirmar versión e id con la API (`scripts/mdc.mjs`) | — | No aparece en el catálogo público |
+  | Ruso | Pendiente: confirmar versión e id con la API (`scripts/mdc.mjs`) | — | No aparece en el catálogo público |
+
+- **No disponible:** Common Voice Spontaneous Speech 3.0 German (404 y fuera del catálogo, 11 dic 2026). Va en el
+  informe como «no disponible».
 - Los clips elegidos van en `tools/piloto-voz/nativos/`, que git ignora. Los archivos descargados se quedan fuera del
-  repositorio.
+  repositorio. La llave de la API vive en `tools/piloto-voz/.env.mdc` (ignorado) y solo la lee `scripts/mdc.mjs`.
 - **Uso permitido:** los términos de los conjuntos prohíben volver a compartirlos, intentar identificar a los hablantes
   y **crear o publicar sistemas de clonación de voz con estos datos**. Estos clips **solo se usan para medir
   reconocimiento**, nunca para el futuro piloto de voces (Piper/Kokoro). Por eso el banco no los sirve a la red local
