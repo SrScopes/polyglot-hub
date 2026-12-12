@@ -30,7 +30,7 @@ Comprobado en npm, GitHub y el sitio oficial de Vosk el 12 dic 2026.
 | Inglés · alemán · ruso · chino | 40 · 45 · 45 · 42 MB | Los mismos modelos | **Sin alemán** | — |
 | Vocabulario limitado y rechazo | Sí: gramática con `[unk]` | Sí | Solo con KWS (sin licencia) | No |
 | Exige `SharedArrayBuffer` | **No** | **Sí** (GitHub Pages no permite los encabezados COOP/COEP) | No | — |
-| Funciona en Chrome de Android | **Sí** (probado) | — | No llegó a probarse | — |
+| Funciona en Android (navegador basado en Chromium) | **Sí** (probado en Brave) | — | No llegó a probarse | — |
 | Veredicto | **Finalista y elegido** | Descartado | Descartado en el Paso 2 | Solo referencia |
 
 - **Vosklet:** exige `SharedArrayBuffer`. `coi-serviceworker` podría activarlo, pero choca con el service worker de la
@@ -104,8 +104,15 @@ Cómo se reduce ese riesgo:
 | Inglés y alemán | Celular → celular | 100 % (14/14) ✅ | 0 % (0/8) ✅ | 100 % (7/7) ❌ | 14 % |
 
 **Regla `[unk]`** (solo en el banco): si en modo limitado lo entendido contiene `[unk]`, no se acepta ni cuenta como
-error; se pide repetir. **No cambió ningún resultado**: cada vez que apareció `[unk]`, la app ya pedía repetir. Su
-tabla es idéntica a las dos de arriba.
+error; se pide repetir. **No cambió ningún resultado**, y su tabla es idéntica a las dos de arriba, porque `[unk]` casi
+no apareció. En las mediciones del modo limitado (100 en total) salió **3 veces, las 3 en `en-a-02`**, el vocabulario
+técnico que queda fuera de los porcentajes (sección 3.5). En las 97 que cuentan para A, B y C, **ninguna vez**.
+
+**Los «Repetir» del modo limitado no son `[unk]`.** Son 9, todos respuestas equivocadas del grupo B en inglés
+(`en-b-02` a `en-b-05`). El motor devolvió una frase que mezcla palabras de varias opciones y que no es ninguna opción
+entera: la gramática limita las **palabras**, no obliga a decir una frase completa de la lista. `matchSpoken()` es
+estricto con los errores (solo cuenta uno si coincide palabra por palabra), así que pidió repetir en vez de marcarlo.
+Ninguno se aceptó como correcto.
 
 **Grabó en la PC → procesó en el celular** solo se midió en alemán. Da lo mismo que procesar en la PC.
 
@@ -137,8 +144,9 @@ medidas salieron, probablemente, de IndexedDB.
 
 ### 3.5 Vocabulario técnico (`en-a-02`: ETABS, SAP2000, STAAD.Pro)
 
-La app pidió repetir en las 6 combinaciones (los dos modos, en todos los equipos). Los nombres de programas no están
-en el modelo pequeño de inglés: con Vosk, las escenas con este vocabulario no se pueden practicar hablando.
+La app pidió repetir en las 6 combinaciones (los dos modos, en todos los equipos). En modo limitado, el motor marcó
+`[unk]` en las 3 mediciones: los nombres de programas no están en el modelo pequeño de inglés. Con Vosk, las escenas
+con este vocabulario no se pueden practicar hablando.
 
 ### 3.6 Nombres propios
 
@@ -183,8 +191,8 @@ comprobó si también influye el certificado autofirmado. La app real debe guard
 
 ## 4. Hallazgo principal: palabras, no sonidos
 
-Vosk reconoce **palabras**; no evalúa **fonemas** (los sonidos). Con la gramática limitada, elige la frase de la lista
-que más se parece a lo que oyó, y una pronunciación equivocada cae en la palabra correcta. Ejemplos del grupo C:
+Vosk reconoce **palabras**; no evalúa **fonemas** (los sonidos). Con la gramática limitada, arma lo que oyó solo con
+palabras de las opciones, y una pronunciación equivocada cae en la palabra correcta más parecida. Ejemplos del grupo C:
 
 - `en-c-01`: «working» dicho como «walking» → aceptado.
 - `en-c-05`: «very» dicho como «berry» → aceptado.
@@ -203,8 +211,16 @@ Por eso el modo limitado acierta qué opción se eligió, pero no puede decir si
 | vosk-model-small-ru-0.22 | 44.1 | `961d5ff98a17f4aa6de69864d0aa71fa5bac682301d2b5d17a3f24c5c99a46d4` | `bebb3d0e7a513bc2436ba4743c645ee38f3b983e0ef72a8f49d993156c533ca7` |
 | vosk-model-small-cn-0.22 | 41.8 | `3af8b0e7e0f835ae9d414ce5df580237a3cfb08d586c9fbbb0f7ff29ad5b14ba` | `9465459d0b5957ef88c2b7b3a8c5391649c03498ec61837eb46ff949c7af5a7e` |
 
-El sitio de Vosk no publica sumas oficiales: estas son las de las descargas del piloto, y sirven de referencia para
-comprobar las siguientes.
+**Qué garantizan estas sumas, y qué no:**
+
+- El sitio de Vosk **no publica sumas oficiales**. Las del `.zip` se calcularon sobre las descargas del piloto, hechas
+  **por HTTPS desde el sitio oficial** (`https://alphacephei.com/vosk/models/…`). Las del `.tar.gz` son de nuestro
+  reempaquetado.
+- Solo comprueban que **el archivo no cambie** de una descarga a otra: si alguien lo modificara después, la suma
+  dejaría de coincidir.
+- **No prueban su autenticidad original:** no hay firma ni suma publicada por los autores con que compararlas. Si el
+  archivo del sitio ya era distinto del que publicaron los autores, estas sumas no lo detectarían. HTTPS solo asegura
+  que llegó sin cambios desde `alphacephei.com`.
 
 **Licencia de los modelos:** la página oficial dice «Apache 2.0» para los cuatro y no pide ningún aviso adicional
 (NOTICE) ni atribución. Solo el `.zip` alemán trae el texto de la licencia (`COPYING`, Apache 2.0); los de inglés,
@@ -237,7 +253,8 @@ La llave no aparece en este informe ni en git.
 - **La primera carga con descarga en el celular.** Las dos cargas medidas salieron, probablemente, de IndexedDB.
 - **El modo avión en la app real.** En el banco falla por el worklet; hay que repetir la prueba en la app instalada.
 - Voces nativas en alemán y ruso, y Spontaneous Speech en alemán: no disponibles.
-- Otros celulares, navegadores e iPhone: solo se probó un Android con Chrome.
+- Otros celulares, navegadores e iPhone: solo se probó un Android con **Brave** (basado en Chromium). Ni Chrome ni
+  Firefox en Android, ni Safari en iPhone.
 - Ruido de fondo y otros micrófonos.
 - sherpa-onnx (descartado en el Paso 2) y Whisper (solo referencia).
 - «Palabras trampa» y evaluación de pronunciación por fonema: ideas sin implementar (sección 7).
@@ -303,8 +320,11 @@ La integración tendrá su propio documento. Esta es la lista de lo que debe cub
      comprueba `errorRecords.test.ts`.
    - Pero `SpeakReply.tsx` llama a `onUnclear()` siempre que lo entendido **no** esté vacío, y `ScenePlayer.tsx` lo
      guarda como error sin tipo. Un resultado de Vosk como «[unk] bin Bauingenieur» no está vacío: si llegara tal
-     cual, se guardaría como error. En el banco, los «Repetir» del modo limitado (hasta 21 % en inglés) son justo esos
-     casos.
+     cual, se guardaría como error. En el banco pasó 3 veces, todas con el vocabulario técnico (`en-a-02`, secciones
+     3.2 y 3.5); con más vocabulario técnico o nombres poco comunes podría pasar más.
+   - Los otros «Repetir» del modo limitado (los 9 del grupo B, sin `[unk]`) sí llegarían a `onUnclear()` y se
+     guardarían como error sin tipo. Eso sigue la regla actual: al hablar, se guarda lo que entendió el reconocimiento
+     si no fue la respuesta correcta.
    - Por eso, el adaptador de Vosk convierte un resultado con `[unk]` en «no entendido» **antes** de `matchSpoken()` y
      de `onUnclear()`: se pide repetir, se marca qué parte no se entendió y no se guarda nada. El texto `[unk]` nunca
      llega a `match.ts` ni a `errorRecords.ts`. Una prueba nueva lo comprueba.
