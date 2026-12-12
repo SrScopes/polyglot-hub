@@ -333,6 +333,15 @@ La integración tendrá su propio documento. Esta es la lista de lo que debe cub
    limitado en ruso y chino, y algún celular más.
 9. **Datos guardados:** si se guarda algo nuevo (por ejemplo, qué modelos se descargaron o una preferencia de motor),
    hay que subir `SCHEMA_VERSION`, agregar un paso en `migrate()` y una prueba con los datos viejos escritos tal cual.
+10. **Validar con hablantes de varias regiones antes de publicar la voz.** Todo lo medido en el piloto sale de una sola
+    voz, la del usuario. Antes de ofrecer el modo Hablar con Vosk a todos (y, si se usan, las palabras trampa), se
+    prueba con hablantes de varias regiones: México, Río de la Plata, Caribe, Andes, España y otras. Hay que comprobar
+    que la opción correcta se acepte y que las trampas no den falsas alarmas.
+11. **Región en el perfil, si se activan trampas por región.** La idea del experimento de palabras trampa
+    ([`piloto-voz-trampas.md`](piloto-voz-trampas.md)) es activar solo los contrastes de cada persona, según su región
+    o sus errores repetidos. Para eso, `profile` necesita un dato **opcional** de región (`null` si no se responde; no
+    se inventa). Es un dato nuevo: sube `SCHEMA_VERSION` y lleva un paso en `migrate()` con su prueba de datos viejos
+    escritos tal cual (punto 9).
 
 ## Anexo · Cómo repetir las cifras
 
