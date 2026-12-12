@@ -257,7 +257,8 @@ La llave no aparece en este informe ni en git.
   Firefox en Android, ni Safari en iPhone.
 - Ruido de fondo y otros micrófonos.
 - sherpa-onnx (descartado en el Paso 2) y Whisper (solo referencia).
-- «Palabras trampa» y evaluación de pronunciación por fonema: ideas sin implementar (sección 7).
+- Evaluación de pronunciación por fonema: idea sin implementar (sección 7). Las «palabras trampa» ya se midieron
+  aparte, en [`piloto-voz-trampas.md`](piloto-voz-trampas.md): la lista v1 no cumple las metas.
 
 ## 7. Recomendación
 
