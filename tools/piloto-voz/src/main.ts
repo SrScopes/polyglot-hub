@@ -4,6 +4,8 @@ import type { LanguageId } from '../../../src/lib/types'
 import { appDecision, ruleDecision } from './decision'
 import type { Decision, RecognitionMode, RuleDecision } from './decision'
 import { startCapture } from './microphone'
+import { countErrors, decodeClip, nativeDecision } from './natives'
+import type { NativeList } from './natives'
 import { ALL_PHRASES } from './phrases'
 import type { Group, TestPhrase } from './phrases'
 import { loadScene } from './scene'
@@ -250,14 +252,80 @@ $('#process').addEventListener('click', () => {
   })
 })
 
+// ——— 4 · Voces nativas (solo en la PC: scripts/probar.mjs nativos <conjunto>) ———
+
+interface NativeAttempt {
+  fecha: string
+  equipo: string
+  motor: string
+  modelo: string
+  conjunto: string
+  tipo: NativeList['tipo']
+  idioma: LanguageId
+  archivo: string
+  /** Siempre libre: el motor escucha cualquier cosa. */
+  modo: 'libre'
+  unidad: 'palabra' | 'caracter'
+  errores: number
+  total: number
+  decisionApp: Decision
+  entendio: string
+  latenciaMs: number
+  respondio: boolean
+  audioMs: number
+}
+
+async function processNatives(set: string): Promise<{ loadMs: number; rows: NativeAttempt[] }> {
+  const list: NativeList = await (await fetch(`/nativos/${encodeURIComponent(set)}/lista.json`)).json()
+  const { loadMs } = await loadModel(list.idioma)
+  if (!loaded) throw new Error('No cargó el modelo.')
+  const { model } = loaded
+  const status = $('#file-status')
+  const rows: NativeAttempt[] = []
+  for (const [index, clip] of list.clips.entries()) {
+    status.textContent = `${index + 1} de ${list.clips.length} · ${clip.archivo}`
+    const audio = await decodeClip(await (await fetch(`/nativos/${encodeURIComponent(set)}/${encodeURIComponent(clip.archivo)}`)).arrayBuffer())
+    const heard = await recognizeRecording(model, audio.samples, audio.sampleRate)
+    const attempt: NativeAttempt = {
+      fecha: new Date().toISOString(),
+      equipo: deviceSelect.value,
+      motor: ENGINE,
+      modelo: MODELS[list.idioma],
+      conjunto: list.conjunto,
+      tipo: list.tipo,
+      idioma: list.idioma,
+      archivo: clip.archivo,
+      modo: 'libre',
+      unidad: list.idioma === 'zh' ? 'caracter' : 'palabra',
+      ...countErrors(clip.frase, heard.text, list.idioma),
+      decisionApp: nativeDecision(clip.frase, heard.text, list.idioma),
+      entendio: heard.text,
+      latenciaMs: Math.round(heard.latencyMs),
+      respondio: heard.answered,
+      audioMs: Math.round((audio.samples.length / audio.sampleRate) * 1000),
+    }
+    await fetch('/api/nativos/resultados', { method: 'POST', body: JSON.stringify(attempt) })
+    rows.push(attempt)
+  }
+  status.textContent = `Listo: ${rows.length} clips nativos en nativos/resultados.jsonl.`
+  return { loadMs, rows }
+}
+
 // ——— Prueba automática (scripts/probar.mjs): ?auto=muestras ———
 
 const page = window as typeof window & { __result?: Promise<unknown> }
-const auto = new URLSearchParams(location.search).get('auto')
+const params = new URLSearchParams(location.search)
+const auto = params.get('auto')
 if (auto) {
   page.__result = (async () => {
-    const { loadMs } = await loadModel((new URLSearchParams(location.search).get('idioma') ?? 'en') as LanguageId)
+    // false en GitHub Pages: sin encabezados COOP/COEP no hay SharedArrayBuffer, y el motor debe funcionar igual.
+    const isolated = window.crossOriginIsolated
+    if (auto === 'nativos') {
+      const { loadMs, rows } = await processNatives(params.get('conjunto') ?? '')
+      return { loadMs: Math.round(loadMs), chunk: CHUNK, crossOriginIsolated: isolated, natives: rows }
+    }
+    const { loadMs } = await loadModel((params.get('idioma') ?? 'en') as LanguageId)
     const rows = auto === 'carga' ? [] : await processFolder(auto)
-    return { loadMs: Math.round(loadMs), chunk: CHUNK, rows }
+    return { loadMs: Math.round(loadMs), chunk: CHUNK, crossOriginIsolated: isolated, rows }
   })().catch((error: unknown) => ({ error: String(error) }))
 }

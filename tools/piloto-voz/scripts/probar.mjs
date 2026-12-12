@@ -1,7 +1,8 @@
 // Abre el banco en Chrome con un perfil temporal, procesa una carpeta sin intervención y muestra el resultado.
 // Registra toda petición de red: cualquiera que no sea a localhost se reporta como salida a internet.
 // Uso: node scripts/probar.mjs [muestras|pc|celular|carga] [en|de|ru|zh]
-//   «carga» solo carga el modelo (para ruso y chino).
+//      node scripts/probar.mjs nativos <conjunto>      (clips de nativos/<conjunto>/, modo libre)
+//   «carga» solo carga el modelo, dos veces: la primera con descarga y la segunda desde el navegador.
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -11,7 +12,10 @@ import { createServer } from 'vite'
 const CHROME = process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 const folder = process.argv[2] ?? 'muestras'
 const language = process.argv[3] ?? 'en'
-const pagePath = `index.html?auto=${encodeURIComponent(folder)}&idioma=${encodeURIComponent(language)}`
+const pagePath =
+  folder === 'nativos'
+    ? `index.html?auto=nativos&conjunto=${encodeURIComponent(language)}`
+    : `index.html?auto=${encodeURIComponent(folder)}&idioma=${encodeURIComponent(language)}`
 const root = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
 
 const server = await createServer({ root, logLevel: 'error' })
@@ -42,14 +46,28 @@ try {
     worker.on?.('console', (message) => logs.push(`[worker] ${message.text()}`))
   })
 
-  await page.goto(new URL(pagePath, base).href, { waitUntil: 'load' })
-  // El audio se entrega al ritmo real: cada archivo tarda lo que dura, dos veces (libre y limitado).
-  await page.waitForFunction(() => window.__result !== undefined, { timeout: 10 * 60_000 })
-  await page.evaluate(() => window.__result)
-  const result = await page.evaluate(() => window.__result)
+  const run = async () => {
+    await page.goto(new URL(pagePath, base).href, { waitUntil: 'load' })
+    // El audio se entrega al ritmo real: cada archivo tarda lo que dura (dos veces con mis grabaciones: libre y limitado).
+    await page.waitForFunction(() => window.__result !== undefined, { timeout: 30 * 60_000 })
+    return page.evaluate(() => window.__result)
+  }
+  const result = await run()
   if (result.error) console.log(`Error: ${result.error}`)
-  else {
-    console.log(`Modelo cargado en ${result.loadMs} ms. Intentos: ${result.rows.length}`)
+  else if (result.natives) {
+    console.log(`Modelo cargado en ${result.loadMs} ms. crossOriginIsolated: ${result.crossOriginIsolated}. Clips: ${result.natives.length}`)
+    const errors = result.natives.reduce((sum, row) => sum + row.errores, 0)
+    const total = result.natives.reduce((sum, row) => sum + row.total, 0)
+    const accepted = result.natives.filter((row) => row.decisionApp === 'correcto').length
+    const unit = result.natives[0]?.unidad === 'caracter' ? 'CER' : 'WER'
+    console.log(`${unit}: ${((errors / Math.max(1, total)) * 100).toFixed(1)} % · la app aceptaría ${accepted} de ${result.natives.length}`)
+  } else {
+    console.log(`Modelo cargado en ${result.loadMs} ms. crossOriginIsolated: ${result.crossOriginIsolated}. Intentos: ${result.rows.length}`)
+    if (folder === 'carga') {
+      // Mismo perfil: la segunda vez el modelo sale de la caché del navegador.
+      const again = await run()
+      console.log(again.error ? `Segunda carga: error ${again.error}` : `Segunda carga (desde el navegador): ${again.loadMs} ms`)
+    }
     for (const row of result.rows) {
       console.log(`${row.archivo.padEnd(26)} ${row.modo.padEnd(9)} app=${row.decisionApp.padEnd(9)} regla=${row.decisionRegla.padEnd(9)} ${String(row.latenciaMs).padStart(5)} ms${row.respondio ? '' : ' (sin respuesta final)'}  «${row.entendio}»${row.noEntendido.length ? `  no se entendió: ${row.noEntendido.join(', ')}` : ''}`)
     }

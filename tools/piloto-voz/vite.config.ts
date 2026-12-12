@@ -11,7 +11,7 @@ const fromRepo = (path: string) => fileURLToPath(new URL(`../../${path}`, import
 export default defineConfig(({ mode }) => {
   const isPhone = mode === 'celular'
   return {
-    plugins: [benchApi(here), ...(isPhone ? [basicSsl()] : [])],
+    plugins: [benchApi(here, { shareNatives: !isPhone }), ...(isPhone ? [basicSsl()] : [])],
     server: {
       host: isPhone ? true : 'localhost',
       port: 5180,

@@ -33,8 +33,13 @@ function send(response: ServerResponse, status: number, body: unknown) {
   response.end(JSON.stringify(body))
 }
 
-export function benchApi(root: string): Plugin {
+/**
+ * `shareNatives: false` (npm run celular): los clips de Common Voice no salen de esta PC. Sus términos piden no
+ * volver a compartirlos, así que con el banco abierto a la red local se rechaza toda ruta que los nombre.
+ */
+export function benchApi(root: string, { shareNatives }: { shareNatives: boolean }): Plugin {
   const recordings = join(root, 'grabaciones')
+  const natives = join(root, 'nativos')
   const models = join(root, 'modelos')
 
   async function listModels() {
@@ -74,12 +79,35 @@ export function benchApi(root: string): Plugin {
       await appendFile(join(recordings, 'resultados.jsonl'), JSON.stringify(attempt) + '\n')
       return send(response, 200, { ok: true })
     }
+    // POST /api/nativos/resultados: un clip nativo, aparte de las grabaciones del usuario.
+    if (request.method === 'POST' && resource === 'nativos' && folder === 'resultados' && !id) {
+      const body = await readBody(request, MAX_RESULT_BYTES)
+      const attempt: unknown = JSON.parse(body.toString('utf8'))
+      if (typeof attempt !== 'object' || attempt === null) return send(response, 400, { error: 'Intento inválido.' })
+      await mkdir(natives, { recursive: true })
+      await appendFile(join(natives, 'resultados.jsonl'), JSON.stringify(attempt) + '\n')
+      return send(response, 200, { ok: true })
+    }
     send(response, 404, { error: 'No existe.' })
   }
 
   return {
     name: 'piloto-voz-api',
     configureServer(server) {
+      // Va antes que todo lo de Vite. Se revisa la ruta decodificada y en minúsculas, porque Windows no distingue
+      // mayúsculas: «/NATIVOS/…», «/%6eativos/…» o «/@fs/…/nativos/…» también se rechazan.
+      if (!shareNatives) {
+        server.middlewares.use((request, response, next) => {
+          let path = request.url ?? '/'
+          try {
+            path = decodeURIComponent(path)
+          } catch {
+            return send(response, 400, { error: 'Ruta inválida.' })
+          }
+          if (path.toLowerCase().includes('nativos')) return send(response, 403, { error: 'Los clips nativos solo se usan en la PC.' })
+          next()
+        })
+      }
       server.middlewares.use('/api', (request, response) => {
         handle(request, response).catch((error: unknown) => send(response, 500, { error: String(error) }))
       })
