@@ -204,6 +204,22 @@ micrófono en `resultados.jsonl`.
      para que el motor tenga dónde caer cuando se pronuncia mal.
   2. **Más adelante:** evaluar la pronunciación por fonema.
 
+- **Modo avión (celular): falló.** Al pulsar Grabar sale `AbortError: Failed to load worklet module script
+  captura-worklet.js (Network error)`, también después de grabar una vez en línea. Es una limitación del banco: Vite
+  sirve todo con `Cache-Control: no-cache`, así que el worklet y los scripts se piden al servidor cada vez. Si eso se
+  debe además al certificado autofirmado, no se comprobó.
+  **Requisito para la app:** la PWA debe precargar el modelo, el worklet y los scripts, y la prueba de modo avión se
+  repite en la app real.
+- **El modelo no depende de la caché del navegador:** vosk-browser lo guarda en IndexedDB (base `/vosk`) y, desde la
+  segunda carga, no lo vuelve a pedir. Revisado el 11 dic 2026 en localhost, con certificado autofirmado y sin él: el
+  servidor recibió una sola petición del modelo. Las cifras del celular (inglés 1.3 s y 1.2 s; alemán 1.5 s y 1.5 s) son
+  probablemente las dos desde IndexedDB, porque antes no se borraron los datos del sitio: la primera carga con descarga
+  en el celular no quedó medida. En la PC (perfil nuevo): 1.2 s con descarga y 0.55 s desde IndexedDB.
+- **Dato extra:** en el celular también se procesaron las grabaciones de la PC en alemán (grabó PC, procesó celular).
+  Se reporta aparte.
+- **`en-a-01` del celular se regrabó el 11 dic a las 22:43**, después de medirse. Los resultados de esa frase son de
+  la toma anterior (la misma en la PC y en el celular); el WAV actual es otro.
+
 **Voces nativas (Common Voice)**
 
 - Prueba extra, reportada aparte de las grabaciones del usuario: 50 clips validados por idioma en modo libre. En ruso y
@@ -212,10 +228,18 @@ micrófono en `resultados.jsonl`.
 
   | Idioma | Conjunto | Id en la API | Estado |
   |---|---|---|---|
-  | Inglés | Scripted Speech 26.0 – Southern American English | `cmryvrc6i014vo90786kriix5` | Descargado |
-  | Chino | Scripted Speech 26.0 – Beijing Chinese | `cmruwsbag00c8md07lk1n7i1e` | Descargado |
-  | Alemán | Pendiente: confirmar versión e id con la API (`scripts/mdc.mjs`) | — | No aparece en el catálogo público |
-  | Ruso | Pendiente: confirmar versión e id con la API (`scripts/mdc.mjs`) | — | No aparece en el catálogo público |
+  | Inglés | Scripted Speech 26.0 – Southern American English | `cmryvrc6i014vo90786kriix5` | Medido: **25 clips** (solo hay 25 hablantes que cumplen la regla) |
+  | Chino | Scripted Speech 26.0 – Beijing Chinese | `cmruwsbag00c8md07lk1n7i1e` | Medido: 50 clips |
+  | Alemán | — | — | **No disponible** |
+  | Ruso | — | — | **No disponible**: se queda con la prueba de «solo carga» |
+
+- El SHA-256 de las dos descargas coincide con el `checksum` de la API, así que ese campo es SHA-256 (la documentación
+  no lo dice). Los dos segmentos no traen `validated.tsv`: se usaron `train`, `dev` y `test`, que solo tienen clips
+  validados.
+- **Alemán y ruso, no disponibles (11 dic 2026):** ni en el catálogo público ni con la llave de la API
+  (`node scripts/mdc.mjs buscar de|ru`) aparece Common Voice. El catálogo conoce los códigos `de`, `de-DE`, `ru` y
+  `ru-RU`, pero sin conjuntos de Common Voice. Los enlaces antiguos dan 404. Decisión del usuario: marcarlos
+  «no disponible» en lugar de usar VoxForge (GPL-3.0) o voces de síntesis de una sola persona.
 
 - **No disponible:** Common Voice Spontaneous Speech 3.0 German (404 y fuera del catálogo, 11 dic 2026). Va en el
   informe como «no disponible».
