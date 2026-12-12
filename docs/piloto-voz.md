@@ -250,4 +250,23 @@ micrófono en `resultados.jsonl`.
   reconocimiento**, nunca para el futuro piloto de voces (Piper/Kokoro). Por eso el banco no los sirve a la red local
   (`npm run celular`).
 
-**Siguiente:** Paso 4 (medir), con las grabaciones del usuario y las voces nativas.
+**Paso 4 terminado (11 dic 2026).** Los números salen de `node tools/piloto-voz/scripts/resumen.mjs`.
+
+**Notas para el informe (Paso 5)**
+
+- **Aclarar de qué idioma es cada porcentaje.** En modo libre, grupo A con la decisión de la app: **11–22 % es solo
+  inglés** (11 % con lo grabado en el celular, 22 % con lo grabado en la PC) y **21–29 % es inglés y alemán juntos**
+  (21 % celular, 29 % PC). El alemán solo: 40 % en los dos. Que cada cifra diga su idioma y su equipo.
+- **Una sección de lo que no se probó:**
+  - la primera carga del modelo con descarga en el celular (las dos cargas medidas salieron, probablemente, de
+    IndexedDB);
+  - el modo avión en la app real (en el banco falla por el worklet);
+  - voces nativas en alemán y ruso (no disponibles) y Spontaneous Speech en alemán (no disponible);
+  - sherpa-onnx (descartado en el Paso 2) y Whisper (solo como referencia);
+  - otros celulares, navegadores o iPhone: solo se probó un celular con Chrome;
+  - evaluación de pronunciación por fonema y «palabras trampa» (ideas, sin implementar).
+- **Cifras orientativas, no concluyentes:** cada combinación tiene pocas frases (A: 9 en inglés y 5 en alemán; B: 5 y
+  3; C: 5 y 2) de una sola voz, la del usuario. Un intento cambia el porcentaje entre 10 y 50 puntos. Las voces nativas:
+  25 clips en inglés (un solo acento) y 50 en chino.
+
+**Siguiente:** Paso 5, el informe `docs/piloto-voz-resultados.md`.
