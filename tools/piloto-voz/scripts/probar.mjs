@@ -5,9 +5,17 @@
 //   «carga» solo carga el modelo, dos veces: la primera con descarga y la segunda desde el navegador.
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import puppeteer from 'puppeteer-core'
 import { createServer } from 'vite'
+
+/** La página se recargó sin que este script lo pidiera: la corrida quedó incompleta. */
+class ReloadError extends Error {
+  constructor(files) {
+    super('La página se recargó a mitad de la medición.')
+    this.files = files
+  }
+}
 
 const CHROME = process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 const folder = process.argv[2] ?? 'muestras'
@@ -48,11 +56,40 @@ try {
     worker.on?.('console', (message) => logs.push(`[worker] ${message.text()}`))
   })
 
+  // Si alguien edita el banco a mitad de la medición, Vite recarga la página y la corrida queda a medias (y la página
+  // recargada empezaría otra vez desde cero). Se detecta la navegación que no pidió este script y se detiene todo.
+  const changed = new Set()
+  const isData = (file) => /[\\/](grabaciones|nativos|modelos|muestras|node_modules)[\\/]/.test(file)
+  for (const event of ['change', 'add', 'unlink']) {
+    server.watcher.on(event, (file) => {
+      if (!isData(file)) changed.add(relative(root, file).replaceAll('\\', '/'))
+    })
+  }
+  let ownNavigation = false
+  let stopReload
+  const reloaded = new Promise((_resolve, reject) => (stopReload = reject))
+  reloaded.catch(() => {})
+  page.on('framenavigated', (frame) => {
+    if (frame === page.mainFrame() && !ownNavigation) stopReload(new ReloadError([...changed]))
+  })
+
   const run = async () => {
+    ownNavigation = true
     await page.goto(new URL(pagePath, base).href, { waitUntil: 'load' })
+    ownNavigation = false
     // El audio se entrega al ritmo real: cada archivo tarda lo que dura (dos veces con mis grabaciones: libre y limitado).
-    await page.waitForFunction(() => window.__result !== undefined, { timeout: 30 * 60_000 })
-    return page.evaluate(() => window.__result)
+    const work = (async () => {
+      await page.waitForFunction(() => window.__result !== undefined, { timeout: 30 * 60_000 })
+      return page.evaluate(() => window.__result)
+    })()
+    work.catch(() => {})
+    try {
+      return await Promise.race([work, reloaded])
+    } catch (error) {
+      if (error instanceof ReloadError) throw error
+      if (/Execution context was destroyed|navigation/i.test(String(error?.message))) throw new ReloadError([...changed])
+      throw error
+    }
   }
   const result = await run()
   if (result.error) console.log(`Error: ${result.error}`)
@@ -74,6 +111,16 @@ try {
       console.log(`${row.archivo.padEnd(26)} ${row.modo.padEnd(9)} app=${row.decisionApp.padEnd(9)} regla=${row.decisionRegla.padEnd(9)} ${String(row.latenciaMs).padStart(5)} ms${row.respondio ? '' : ' (sin respuesta final)'}  «${row.entendio}»${row.noEntendido.length ? `  no se entendió: ${row.noEntendido.join(', ')}` : ''}`)
     }
   }
+} catch (error) {
+  if (!(error instanceof ReloadError)) throw error
+  console.log(`\n${error.message}`)
+  console.log(
+    error.files.length
+      ? `Archivos que cambiaron mientras medía: ${error.files.join(', ')}`
+      : 'No se registró qué archivo cambió (pudo ser un cambio que reinició Vite).',
+  )
+  console.log('Esta corrida quedó incompleta: vuelve a correrla cuando nadie esté editando tools/piloto-voz.')
+  process.exitCode = 2
 } finally {
   await browser.close()
   await server.close()
