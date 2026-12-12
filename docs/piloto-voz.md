@@ -151,11 +151,12 @@ Al final:
 
 ## Terminado cuando
 
-- [ ] Hay una tabla comparativa con licencias de código y modelo verificadas.
-- [ ] El banco de pruebas funciona en PC y celular, sin internet al reconocer.
-- [ ] Hay resultados medidos de los dos finalistas en ambos modos y equipos.
-- [ ] `docs/piloto-voz-resultados.md` tiene una recomendación clara.
-- [ ] Ni las grabaciones ni los modelos están en git.
+- [x] Hay una tabla comparativa con licencias de código y modelo verificadas.
+- [x] El banco de pruebas funciona en PC y celular, sin internet al reconocer.
+- [x] Hay resultados medidos en ambos modos y equipos. Solo de vosk-browser: el otro finalista, sherpa-onnx, se
+  descartó en el Paso 2.
+- [x] `docs/piloto-voz-resultados.md` tiene una recomendación clara.
+- [x] Ni las grabaciones ni los modelos están en git.
 
 ---
 
@@ -269,4 +270,12 @@ micrófono en `resultados.jsonl`.
   3; C: 5 y 2) de una sola voz, la del usuario. Un intento cambia el porcentaje entre 10 y 50 puntos. Las voces nativas:
   25 clips en inglés (un solo acento) y 50 en chino.
 
-**Siguiente:** Paso 5, el informe `docs/piloto-voz-resultados.md`.
+**Paso 5 terminado (12 dic 2026):** informe en [`piloto-voz-resultados.md`](piloto-voz-resultados.md). Se recomienda
+vosk-browser en modo limitado, con sus condiciones y requisitos para la integración.
+
+- **Las grabaciones y los clips nativos se conservan** (decisión del usuario) como conjunto de prueba para el
+  experimento de «palabras trampa». Siguen fuera de git, y los nativos solo sirven para medir reconocimiento.
+- `npm audit`: 2 avisos moderados de `uuid` (a través de vosk-browser), sin arreglo. No afectan al uso actual.
+
+**Siguiente:** el experimento de palabras trampa en el banco y el documento de integración. Las dos cosas quedan
+pendientes de aprobación.
