@@ -133,3 +133,24 @@ Todavía no existe. Si se quitan contrastes por sus falsas alarmas, el criterio 
    su prueba de datos viejos escritos tal cual.
 3. Activar contrastes por **errores repetidos**, además de por región, necesita una regla que defina «repetido». Queda
    por decidir.
+
+## 6. Decisión
+
+**Se pausa el experimento (decisión del usuario, 12 dic 2026). No hay lista v2 por ahora.** Motivos:
+
+- **Detecta poco.** Solo 2 de los 4 contrastes con trampa posible detectaron su error (v → b y sh → ch); th → t y
+  er → o/a no lo detectaron nunca.
+- **No cubre muchos errores.** 3 de los 7 errores del grupo C no pueden tener trampa: no forman otra palabra del modelo.
+- **Rechaza respuestas bien dichas.** Con la regla de la trampa, el grupo A cae a 50–57 % (meta: 85 % o más).
+- **Faltan datos.** Cada contraste tiene entre 1 y 12 intentos: es muy poco para decidir qué quitar en una lista v2.
+
+**Cuándo se retoma:** cuando haya más escenas en alemán (hoy 12 de sus 18 contrastes no aparecen en ninguna pregunta)
+y voces de hablantes de varias regiones. La lista v1, el código del banco y estos resultados se quedan como punto de
+partida. Las grabaciones del usuario (`tools/piloto-voz/grabaciones/`) y los clips nativos
+(`tools/piloto-voz/nativos/`) **se conservan**, siempre fuera de git.
+
+**En la integración, las trampas quedan fuera.** El modo Hablar solo comprueba qué opción se dijo (sección 8 del
+informe del Paso 5). Por lo mismo, los requisitos de la sección 5 de este informe (región en el perfil y activar por
+errores repetidos) solo aplican si el experimento se retoma.
+
+**Para evaluar la pronunciación**, el camino a futuro es la **evaluación por fonema**, no las palabras trampa.

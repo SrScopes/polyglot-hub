@@ -16,7 +16,9 @@
   sin internet. Pero **no detecta la mala pronunciación**: el grupo C se acepta el 100 % de las veces (meta: 20 % o menos).
 - **Ninguna combinación cumple todas las metas.**
 - **Recomendación:** integrar vosk-browser en modo limitado, presentado como «dijiste la opción correcta» y no como
-  «pronunciaste bien», y probar «palabras trampa» antes de cualquier promesa sobre pronunciación (sección 7).
+  «pronunciaste bien» (sección 7).
+- **Palabras trampa:** se probaron después ([`piloto-voz-trampas.md`](piloto-voz-trampas.md)) y no cumplieron las metas.
+  El experimento está en pausa y **las trampas quedan fuera de la integración**.
 
 ## 2. Candidatos (Paso 1)
 
@@ -278,11 +280,12 @@ porque:
    pronunciaste**. La interfaz no debe presentarlo como «pronunciación correcta».
 2. **El reconocimiento del navegador por internet se queda** como opción voluntaria, apagada por defecto y con su
    aviso, como hoy.
-3. **Antes de prometer algo sobre pronunciación**, se prueba en el banco la idea de «palabras trampa»: agregar a la
-   gramática las formas mal pronunciadas típicas («walking», «berry»…) para que el motor tenga dónde caer cuando se
-   pronuncia mal. Para ese experimento se **conservan** las grabaciones (`tools/piloto-voz/grabaciones/`) y los clips
-   nativos (`tools/piloto-voz/nativos/`), siempre fuera de git. Más adelante se puede evaluar la pronunciación por
-   fonema.
+3. **Nada sobre pronunciación por ahora.** La idea de «palabras trampa» (agregar a la gramática las formas mal
+   pronunciadas típicas, como «walking» o «berry», para que el motor tenga dónde caer) ya se probó en el banco
+   ([`piloto-voz-trampas.md`](piloto-voz-trampas.md)). Detectó poco y rechazó respuestas bien dichas: el experimento
+   está en pausa y queda fuera de la integración. El camino a futuro para evaluar la pronunciación es la evaluación
+   por fonema. Las grabaciones (`tools/piloto-voz/grabaciones/`) y los clips nativos (`tools/piloto-voz/nativos/`)
+   **se conservan**, siempre fuera de git.
 
 El riesgo de mantenimiento (sección 2) no impide la recomendación, pero obliga a aislar el motor detrás de una
 interfaz.
@@ -330,6 +333,8 @@ La integración tendrá su propio documento. Esta es la lista de lo que debe cub
      de `onUnclear()`: se pide repetir, se marca qué parte no se entendió y no se guarda nada. El texto `[unk]` nunca
      llega a `match.ts` ni a `errorRecords.ts`. Una prueba nueva lo comprueba.
 7. **Texto de la interfaz** sobre el límite de la sección 7: comprueba qué opción dijiste, no cómo la pronunciaste.
+   **Sin palabras trampa:** la gramática lleva solo las frases de la pregunta y `[unk]`. El modo Hablar solo
+   comprueba qué opción se dijo; no marca errores de pronunciación.
 8. **Mediciones pendientes, ya en la app:** la primera descarga del modelo en el celular, el modo avión, el modo
    limitado en ruso y chino, y algún celular más.
 9. **Datos guardados:** si se guarda algo nuevo (por ejemplo, qué modelos se descargaron o una preferencia de motor),
@@ -337,12 +342,12 @@ La integración tendrá su propio documento. Esta es la lista de lo que debe cub
 10. **Validar con hablantes de varias regiones antes de publicar la voz.** Todo lo medido en el piloto sale de una sola
     voz, la del usuario. Antes de ofrecer el modo Hablar con Vosk a todos (y, si se usan, las palabras trampa), se
     prueba con hablantes de varias regiones: México, Río de la Plata, Caribe, Andes, España y otras. Hay que comprobar
-    que la opción correcta se acepte y que las trampas no den falsas alarmas.
-11. **Región en el perfil, si se activan trampas por región.** La idea del experimento de palabras trampa
-    ([`piloto-voz-trampas.md`](piloto-voz-trampas.md)) es activar solo los contrastes de cada persona, según su región
-    o sus errores repetidos. Para eso, `profile` necesita un dato **opcional** de región (`null` si no se responde; no
-    se inventa). Es un dato nuevo: sube `SCHEMA_VERSION` y lleva un paso en `migrate()` con su prueba de datos viejos
-    escritos tal cual (punto 9).
+    que la opción correcta se acepte con cada acento.
+11. **Solo si se retoman las palabras trampa: región en el perfil.** Hoy no aplica, porque las trampas quedan fuera
+    (punto 7). La idea del experimento ([`piloto-voz-trampas.md`](piloto-voz-trampas.md)) era activar solo los
+    contrastes de cada persona, según su región o sus errores repetidos. Para eso, `profile` necesitaría un dato
+    **opcional** de región (`null` si no se responde; no se inventa). Sería un dato nuevo: sube `SCHEMA_VERSION` y lleva
+    un paso en `migrate()` con su prueba de datos viejos escritos tal cual (punto 9).
 
 ## Anexo · Cómo repetir las cifras
 
