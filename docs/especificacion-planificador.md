@@ -2,6 +2,7 @@
 
 Proyecto: **Polyglot Hub** · Documento de diseño para construir por etapas con Claude Code.
 Ubicación sugerida en el repositorio: `docs/especificacion-planificador.md`.
+**Versión 3 (12 dic 2026):** integra rutas, Verts, tienda, guarida, asistente, nivel C, reconocimiento de voz y método de escenas (secciones 19 y 20, subsecciones nuevas y Anexo C). Los cambios están en la tabla final, «Cambios de la v2 a la v3».
 **Versión 2:** agrega perfil del usuario, estructura de niveles y unidades, localización por país, personajes, tienda, asistente animado y voces (secciones 11 a 18 y anexos).
 
 ### Glosario de la app (usar siempre estos nombres)
@@ -13,6 +14,10 @@ Ubicación sugerida en el repositorio: `docs/especificacion-planificador.md`.
 | **Unidad** | Un tema dentro de un subnivel | "Presentarse" |
 | **Escena** | Conversación ramificada | *Erster Tag im Deutschkurs* |
 | **Modo** | Forma de practicar una escena (antes llamado "nivel 1–4") | Leer, Escuchar, Hablar, Escribir |
+| **Ruta** | Temática de las escenas según el propósito o la profesión (sección 11.4) | `ingenieria-construccion`, `estudios` |
+| **Verts** | Moneda de la app; solo se gana aprendiendo (sección 14) | 10 Verts por cumplir el día |
+| **Guarida** | Cuarto del personaje, que se decora (sección 19) | Una repisa con libros |
+| **Modo limitado** | Reconocimiento de voz con solo las frases de la pregunta (sección 18.8) | Las 4 opciones y `[unk]` |
 
 La palabra "nivel" ya no se usa para los modos de una escena.
 
@@ -20,11 +25,14 @@ La palabra "nivel" ya no se usa para los modos de una escena.
 
 ## 0. Principios que no cambian
 
-1. **Sin APIs de IA ni servicios de pago.** Todo el contenido es estático y la app funciona sin conexión.
+1. **Sin APIs de IA ni servicios de pago.** Todo el contenido es estático y la app funciona sin conexión. **Única excepción:** el nivel C enlaza video y pódcast externos (sección 12.6), y cada unidad C tiene material de respaldo que funciona sin conexión.
 2. **Datos locales.** El progreso de cada persona vive en su navegador. Cualquiera puede abrir la app publicada y usarla con sus propios datos; no hay cuentas.
 3. **Honestidad.** La app informa con números (horas de referencia, avance real) y nunca promete resultados.
 4. **Los exámenes son de práctica.** No tienen valor curricular ni de certificación (ver sección 3).
 5. **Los cuatro idiomas son de primera clase.** Inglés, alemán, ruso y chino mandarín se pueden activar desde el inicio. Ningún idioma queda "para después" por diseño.
+6. **Para hispanohablantes de cualquier país.** La interfaz parte de es-MX y tiene variantes (sección 13). Los ejemplos, las escenas y el reconocimiento de voz se diseñan pensando en acentos y costumbres de distintos países, no de uno solo.
+7. **La voz no sale del dispositivo (meta).** El reconocimiento debe funcionar dentro de la app, sin internet, cuando se integre vosk-browser (sección 18.8). Mientras tanto, el reconocimiento local es el del navegador en el propio dispositivo. El reconocimiento del navegador por internet es opcional, viene apagado y tiene su aviso.
+8. **Honestidad también en la voz.** El modo Hablar comprueba **qué opción dijiste**, no **cómo la pronunciaste**. La app no lo presenta como "pronunciación correcta".
 
 ---
 
@@ -160,10 +168,13 @@ Es una plantilla: se puede aplicar, modificar o ignorar.
 | Fuente | Ejemplo |
 |---|---|
 | Escenas | Opción equivocada y su tipo (gramática, trato, significado, natural) |
-| Escritura (nivel 4 y tarjetas) | Lo que se escribió y la forma correcta |
-| Habla (nivel 3) | Frases que el reconocimiento no entendió |
-| Tarjetas | Tarjetas calificadas "Otra vez" varias veces |
+| Escritura (modo Escribir y tarjetas) | Lo que se escribió y la forma correcta |
+| Habla (modo Hablar) | Lo que entendió el reconocimiento, si no fue la respuesta correcta. «No te oigo» no se guarda |
+| Tarjetas | Cada «Otra vez» desde la 3.ª en la historia de la tarjeta |
 | Exámenes | Preguntas falladas, por habilidad |
+
+- Los errores de origen `habla` pueden ser fallas del reconocimiento, no del usuario. El repaso de refuerzo (Etapa 4) los trata aparte.
+- Un resultado del reconocimiento que contenga `[unk]` cuenta como «No te oigo»: se pide repetir y **no se guarda** (decisión de la Etapa 1; requisito 6 de [`piloto-voz-resultados.md`](piloto-voz-resultados.md), sección 8).
 
 ### 5.2 Retroalimentación ampliada (en el repaso de refuerzo)
 
@@ -197,7 +208,7 @@ Sirven para que activar un idioma nunca deje la app vacía.
 | Ruso | Entrenador del alfabeto cirílico (lectura y sonido de cada letra, letras "engañosas" como Р, Н, В, С) |
 | Chino | Pinyin y los 4 tonos (más el neutro), con audio y práctica de distinguirlos |
 | Alemán | Juego de género der/die/das, con los colores ya definidos en la app |
-| Inglés | Glosario técnico de ingeniería (base del Technical Reader) |
+| Inglés | Glosario técnico **por ruta** (sección 11.4). El primero es el de ingeniería (base del Technical Reader) |
 
 ---
 
@@ -215,14 +226,26 @@ Los bancos de examen de cada idioma deben cubrir de A1 a B2 desde que el examen 
 
 ### 8.2 Formatos
 
-- **Escenas:** formato JSON actual en `docs/escenas/` (sin cambios).
+- **Escenas:** formato JSON en `docs/escenas/`. Desde la Etapa 1 llevan `order` (orden dentro del idioma), `unit` (unidad del temario dentro de su nivel) y `route` (un id de ruta, o `null` para contenido general). Las reglas completas están en `CLAUDE.md`.
+  - *Pendiente:* separar en `accept` las paráfrasis de las variantes de género. En las escenas nuevas, incluir las dos formas cuando el idioma lo pida (*Bauingenieur / Bauingenieurin*).
+  - Marcar en cada escena los **términos técnicos y nombres propios** que el reconocimiento no conoce (ETABS, SAP2000…). El modo Hablar no debe depender de ellos (sección 18.8).
 - **Banco de preguntas de examen:** formato nuevo, por definir en el plan de esa etapa. Cada pregunta indica idioma, nivel MCER, habilidad, enunciado, opciones, respuesta, explicación ampliada y, si aplica, texto para audio.
 - **Retroalimentación ampliada:** incluida en escenas y preguntas (sección 5.2).
 
 ### 8.3 Revisión
 
 - Todo el contenido se revisa tres veces antes de agregarlo.
-- En ruso y chino, lo ideal es una revisión adicional de un hablante nativo cuando sea posible.
+- **Ningún idioma se publica sin revisión de un hablante nativo.** (En la v2 era solo lo ideal, y solo en ruso y chino.)
+
+### 8.4 Método para crear escenas
+
+1. **Investigar la situación real** antes de escribir: qué pasa, quién habla, qué se pregunta, qué sale mal.
+2. **Fuentes de inspiración**, por preferencia: documentos oficiales y especializados (por ejemplo, materiales de seguridad de organismos públicos), corpus de frases con licencia abierta escritas por nativos (por ejemplo, Tatoeba; verificar su licencia y su obligación de atribución antes de usarlo), y foros, reportajes y entrevistas **solo como inspiración**. No usar Wikipedia como fuente.
+3. **Escenas originales.** No se copian diálogos ni textos de ninguna fuente con derechos de autor. Si se toma una frase de un corpus abierto, se respeta su licencia y se registra.
+4. **YouTube:** sus condiciones prohíben descargar y el acceso automatizado. Solo lo ve una persona, como inspiración.
+5. **Registro de fuentes:** cada tanda de escenas anota sus fuentes de inspiración en un archivo junto a las escenas.
+6. **Revisión:** tres revisiones propias y revisión nativa antes de publicar (8.3).
+7. **Orden de producción:** primero las rutas `ingenieria-construccion` y `estudios` en inglés (ya planeadas, Anexo C); después el contenido general (`route: null`) y la ruta `viajes`; luego las rutas profesionales más comunes; al final, los demás idiomas.
 
 ---
 
@@ -233,7 +256,16 @@ Se definen en el plan de la etapa correspondiente:
 1. **Umbral de estancamiento:** cuánta diferencia entre exámenes cuenta como "no mejoró" (por ejemplo, menos de 5 puntos en una escala de 100).
 2. **Método para estimar horas ya acumuladas** a partir del nivel del examen de ubicación. Debe mostrarse siempre como estimación.
 3. **Formato exacto del banco de preguntas.**
-4. **Qué pasa con el plan actual** (fases fijas) al migrar al Planificador: se convierte en el plan sugerido aplicado, sin perder datos.
+4. **Qué pasa con el plan actual** (fases fijas) al migrar al Planificador: se convierte en el plan sugerido aplicado, sin perder datos. *(Resuelto en la Etapa 1.)*
+5. **Lugar de la integración de voz** en el orden de construcción (sección 10).
+6. **Precios exactos de la Tienda** más allá de las referencias de la sección 14, y cantidades de los bonos por racha y por unidad terminada.
+7. **Palabras trampa:** en pausa ([`piloto-voz-trampas.md`](piloto-voz-trampas.md), sección 6). Si se retoman: un dato opcional de región en el perfil (cambio de esquema y migración) y qué cuenta como "error repetido".
+8. **Validador de `unit` para el nivel C:** hoy acepta de 1 a 12, y el nivel C tiene 14 unidades (sección 12.6). Se ajusta en la etapa del contenido C.
+9. **Origen de las 4 voces del asistente** (grave, media, aguda, rasposa): lo decide un piloto de voces (secciones 15.2 y 18.5).
+10. **Arte de los personajes:** elegida la opción A (sección 15.3); se confirma en un piloto de arte.
+11. **Marcador `{pais}` en las escenas**, como `{nombre}`, para que los ejemplos no supongan un solo país (principio 6).
+12. **App descargable (Capacitor o Tauri):** cuándo y con cuál (fila «Futuro» de la sección 10). Antes de decidir, revisar la verificación de desarrolladores de Android.
+13. **Variantes por forma gramatical dentro de las escenas:** cómo se muestra la respuesta principal según `practiceForms` (sección 11.3). Por ejemplo, a quien practica formas femeninas, «Bauingenieurin» como respuesta principal, con su traducción («Soy ingeniera civil.»).
 
 ---
 
@@ -241,19 +273,23 @@ Se definen en el plan de la etapa correspondiente:
 
 | Etapa | Qué se construye |
 |---|---|
-| 0 | Publicar en GitHub Pages (repositorio público), con `CLAUDE.md` genérico y datos personales en `CLAUDE.local.md` |
-| 1 | Planificador base y perfil: configuración inicial completa (sección 1), perfil y forma de trato (sección 11), glosario de nombres (modos en lugar de "niveles" de escena), migración del plan actual y **guardado detallado de errores desde ya** |
+| 0 ✅ Terminada | Publicar en GitHub Pages (repositorio público), con `CLAUDE.md` genérico y datos personales en `CLAUDE.local.md` |
+| 1 ✅ Terminada | Planificador base y perfil: configuración inicial completa (sección 1), perfil y forma de trato (sección 11), glosario de nombres (modos en lugar de "niveles" de escena), migración del plan actual y **guardado detallado de errores desde ya** |
 | 2 | Días sin estudiar (tope +30 min), revisión de realismo y vista Gantt |
+| Voz sin internet | Integración de vosk-browser en modo limitado (sección 18.8), con su propio documento. Lugar por decidir (pendiente 5 de la sección 9); propuesta: después de la Etapa 2 |
 | 3 | Exámenes de práctica: aviso obligatorio, ubicación, seguimiento cada 2 meses y calificación por habilidad |
 | 4 | Banco de errores y repaso de refuerzo |
 | 5 | Kits de arranque (cirílico, pinyin y tonos, der/die/das, glosario técnico) |
 | 6 | Personajes: creador de avatar (primeras 10 opciones por categoría) y asistente con estados y animaciones básicas |
-| 7 | Tienda, monedas y recompensas |
-| 8 | Audio pregrabado por unidad, descarga bajo demanda y paquetes de voz |
+| 7 | Tienda, Verts, recompensas y Guarida (secciones 14 y 19) |
+| 8 | Audio pregrabado por unidad y descarga bajo demanda |
 | 9 | Localización por país (variantes del español) |
-| En paralelo | Contenido por etapas (secciones 8 y 12), escrito fuera de Claude Code y agregado como archivos; arte de personajes hasta llegar a 50 opciones por categoría |
+| Futuro | **App descargable** (Capacitor o Tauri): es la meta del proyecto. Antes de decidir, revisar la verificación de desarrolladores de Android (pendiente 12 de la sección 9) |
+| En paralelo | Contenido por etapas (secciones 8 y 12), escrito fuera de Claude Code y agregado como archivos; producción de escenas por tandas (8.4); contenido de nivel C (12.6); arte de personajes hasta llegar a 50 opciones por categoría |
 
 Cada etapa: primero el plan, luego pruebas, capturas a 375 y 1280 px, commit y pasos para probar en PC y celular.
+
+**Nota técnica:** el archivo principal ya pasa de 500 kB. Al llegar la voz y el arte, dividir el código (*code splitting*).
 
 ---
 
@@ -264,7 +300,7 @@ Todo es opcional, se guarda solo en el dispositivo y se puede cambiar en Ajustes
 ### 11.1 Nombre
 
 - Cómo quiere que lo llame el asistente.
-- **Las escenas usan un marcador `{nombre}`** en lugar del nombre fijo que tienen hoy. Si no hay nombre, se usa "Alex", que funciona en los cuatro idiomas.
+- **Las escenas usan un marcador `{nombre}`**, nunca un nombre fijo (hecho en la Etapa 1). Si no hay nombre, se usa "Alex", que funciona en los cuatro idiomas.
 
 ### 11.2 Edad
 
@@ -298,7 +334,7 @@ Reglas:
 
 | Propósito | Qué agrega |
 |---|---|
-| **Trabajo** (elige profesión, Anexo B) | Pista profesional por nivel: glosario de unos 100 términos, 3 escenas y frases técnicas |
+| **Trabajo** (elige profesión, Anexo B) | La ruta de su área profesional (ver «Rutas», abajo) |
 | Estudios (maestría, intercambio, examen) | Escenas académicas y lectura técnica |
 | Viajes | Escenas de aeropuerto, hotel, transporte, restaurante y emergencias |
 | Mudarme a otro país | Trámites, vivienda, banco, salud |
@@ -306,7 +342,17 @@ Reglas:
 | Pasatiempo / conocer gente | Conversación social |
 | Otro | Campo libre |
 
-**Prioridad de creación de pistas profesionales:** primero ingeniería civil y construcción, después las profesiones con más personas ocupadas en México (Anexo B).
+**Rutas** (reemplazan a la «pista profesional por nivel: glosario de unos 100 términos, 3 escenas y frases técnicas» de la v2):
+
+- **14 rutas:** 10 áreas profesionales más `viajes`, `cultura`, `estudios` y `general`. El catálogo y el mapeo de profesiones y propósitos viven en `src/lib/studyRoutes.ts` (Etapa 1).
+- Cada persona tiene **1 ruta principal y, opcional, 1 secundaria**, que puede cambiar.
+- **A1:** igual para todos.
+- **A2:** solo vocabulario: una unidad «Mi trabajo / mis estudios» con unas 40 palabras por ruta.
+- **B1–B2:** 1 escena de ruta cada 2 unidades (Anexo C).
+- **C1–C2:** ver 12.6.
+- Los exámenes son iguales para todos.
+
+**Prioridad de creación:** la de la sección 8.4, punto 7.
 
 ---
 
@@ -315,6 +361,7 @@ Reglas:
 ### 12.1 Organización
 
 Cada nivel tiene **2 subniveles**; cada subnivel, **6 unidades y 1 repaso**. Total por nivel: 12 unidades y 2 repasos.
+Esta estructura aplica de A1 a B2. El nivel C tiene la suya (sección 12.6).
 
 ### 12.2 Contenido de cada unidad (plantilla)
 
@@ -323,10 +370,10 @@ Cada nivel tiene **2 subniveles**; cada subnivel, **6 unidades y 1 repaso**. Tot
 | 1 | **Objetivo "Puedo…"** | 3 a 5 frases de lo que podrás hacer al terminar |
 | 2 | **Frases clave** | 20 a 30, agrupadas por función (saludar, preguntar, responder, pedir aclaración…). Cada una con traducción, registro (formal / neutral / informal), cuándo usarla y audio |
 | 3 | **Una idea, tres registros** | 5 ideas dichas de forma formal, neutral e informal |
-| 4 | **Vocabulario temático** | Con género y plural cuando aplique, una frase de ejemplo por palabra y **colocaciones** (palabras que suelen ir juntas) |
+| 4 | **Vocabulario temático** | Una sola palabra o expresión por entrada. Con género y plural cuando aplique, una frase de ejemplo por palabra y **colocaciones** (palabras que suelen ir juntas) |
 | 5 | **Gramática** | 2 o 3 puntos. Cada uno: explicación breve, comparación con el español, tabla, **8 ejemplos** (afirmativos, negativos y preguntas) y errores típicos de hispanohablantes |
 | 6 | **Mini diálogos modelo** | 3 diálogos cortos (4 a 6 líneas): formal, informal y de trabajo |
-| 7 | **Escenas** | 2 escenas con sus 4 modos, más 1 de la pista profesional si aplica |
+| 7 | **Escenas** | 2 escenas con sus 4 modos y, en B1–B2, 1 escena de ruta cada 2 unidades |
 | 8 | **Pronunciación** | 3 a 5 sonidos clave, con pares mínimos (palabras que solo cambian en ese sonido) |
 | 9 | **Cultura** | Un dato breve y útil |
 | 10 | **Práctica** | 3 tareas de escritura guiada, 5 frases para repetir en voz alta (*shadowing*) y 1 ejercicio de escucha |
@@ -359,6 +406,15 @@ Fuentes: Cambridge English (guided learning hours), Goethe-Institut (Wortliste A
 - Cada escena usa **la gramática de su nivel** como eje. Ejemplo: una escena B2 debe exigir pasiva, estilo indirecto, condicionales y *hedging*, no solo vocabulario difícil.
 - Cada error incluye **comparación con el español** cuando el error viene de ahí.
 - Escena revisada bajo esta regla: `en-b2-01` (junta de obra), reescrita como B2 real.
+
+### 12.6 Nivel C
+
+- **C1 y C2, 14 unidades por nivel.** No usan la estructura de 12.1 (ver el pendiente 8 de la sección 9).
+- **Video y pódcast mezclados.** Es la única excepción al principio 1: se enlazan materiales externos, y **cada unidad tiene material de respaldo** que funciona sin conexión.
+- Cada unidad tiene tres partes: **antes**, **durante** (preguntas por minuto) y **después**.
+- Las partes abiertas se autoevalúan. El reconocimiento de voz queda para las escenas.
+- Un script mensual revisa que los enlaces sigan vivos.
+- En la ruta `estudios`: *abstracts* propios en B1–B2 y reales de acceso abierto en C1.
 
 ---
 
@@ -394,19 +450,34 @@ Interfaz, tips del asistente, traducciones y explicaciones de los ejercicios, vo
 
 Piper tiene voces es_MX (*ald*, *claude*), es_AR (*daniela*) y es_ES (varias). Para países sin voz propia: grabación de un hablante nativo o, mientras tanto, la variante más cercana, indicándolo.
 
+### 13.6 Acentos y reconocimiento de voz
+
+Antes de publicar la voz, se valida el reconocimiento con hablantes de varias regiones (México, Río de la Plata, Caribe, Andes, España y otras), no con una sola voz: hay que comprobar que la opción correcta se acepte con cada acento. Así lo pide el requisito 10 de [`piloto-voz-resultados.md`](piloto-voz-resultados.md) (sección 8).
+
 ---
 
 ## 14. Tienda y recompensas
 
 ### 14.1 Cómo se gana
 
-- **Monedas que solo se ganan aprendiendo:** unidad terminada, repaso de subnivel, rachas de 7, 30 y 100 días y mejora en un examen de seguimiento.
+- **La moneda son los Verts, y solo se ganan aprendiendo:**
+  - 5 a 10 por bloque de la sesión, según el acierto;
+  - +10 por cumplir el día;
+  - repetir una actividad solo paga la mejora;
+  - los exámenes pagan 30 fijos.
+- **Bonos:** las rachas (7, 30 y 100 días) y la unidad terminada siguen dando Verts extra. Sus cantidades están por decidir (pendiente 6 de la sección 9).
+- **Referencias de precio:** atuendo 40, peinado 25.
 - **Sin dinero real, sin anuncios y sin compras.**
-- Algunos artículos son **exclusivos por logro** y no se compran (por ejemplo, terminar un nivel completo).
+- Algunos artículos son **exclusivos por logro** y no se compran (por ejemplo, terminar un nivel completo). **Cada 10 unidades, 1 atuendo exclusivo.**
+- **Libro de movimientos:** los Verts se guardan como una lista de movimientos, no como un saldo, para no duplicarlos al importar un respaldo (sección 20).
+
+**Ritmo:** 439 piezas en total, incluidas las 79 de la Guarida (unos 14,730 Verts). Se liberan unas 7 a 8 piezas por cada 7 días de estudio, hasta llegar al 90 % el día 365.
+
+**Gratis siempre:** el cuerpo humano, los 30 tonos de piel realistas, las 5 complexiones y los 5 niveles de musculatura. Las bases y los tonos de fantasía se desbloquean. El estilo anime solo aparece en peinados, y son originales.
 
 ### 14.2 Secciones de la Tienda
 
-Fondos · Tipografías · Voces · Atuendos y accesorios (de tu personaje y del asistente).
+Fondos · Tipografías · Atuendos y accesorios (de tu personaje y del asistente) · Guarida (sección 19). **Sin voces** (sección 18.5).
 
 ### 14.3 Aviso fijo en la sección de tipografías
 
@@ -434,21 +505,26 @@ Se crea en la configuración inicial. Cinco categorías, **50 opciones cada una*
 | **Ropa** | Oficios (ingeniería y obra con casco y chaleco, medicina, abogacía, veterinaria, docencia, cocina…), fantasía (guerrero, mago, explorador…) y casual |
 | **Accesorios** | Casco de obra, estetoscopio, lentes, audífonos, mochila, libros, insignias de idioma… |
 
-- **Musculatura:** deslizador de 0 a 100, independiente de la complexión.
+- **Musculatura:** 5 niveles, independientes de la complexión (reemplaza el deslizador de 0 a 100 de la v2).
 - **Combinaciones libres:** "ingeniero ogro" = cuerpo de ogro + ropa de obra; "médica elfa" = cuerpo de elfa + bata.
-- **Al inicio:** 5 opciones libres por categoría. Las demás se ven con candado y su requisito ("Se desbloquea al terminar A1.1").
+- **Al inicio:** lo que es gratis siempre (sección 14.1: cuerpo humano, 30 tonos realistas, 5 complexiones y 5 niveles de musculatura) y 5 opciones libres en cada una de las demás categorías. Lo demás se ve con candado y su requisito ("Se desbloquea al terminar A1.1").
 
 ### 15.2 Asistente
 
 - Nombre elegido por la persona.
-- Diseño propio y atuendos desbloqueables.
+- **Humano o criatura**, a elegir: dragoncito, búho, zorro espíritu, gólem, robot o gota de tinta.
+- Esqueleto *chibi* compartido por todos. Ropa completa (torso y piernas) y atuendos desbloqueables.
+- Personalidad según los estados de la sección 16.3.
+- **1 voz elegida de 4 al inicio:** grave, media, aguda o rasposa. Con cada estado cambia el tono: es la misma voz con otra velocidad y entonación. De dónde salen las 4 voces lo decide un piloto de voces (pendiente 9 de la sección 9).
 
-### 15.3 Arte (decisión pendiente)
+### 15.3 Arte (opción A elegida, por confirmar)
 
 | Opción | Ventajas | Límites |
 |---|---|---|
 | **A. Estilo vectorial propio por capas** | Coherente con la interfaz, ligero, sin obligaciones de licencia | Hay que dibujarlo; crecer de 10 a 50 opciones por categoría por fases |
 | **B. Banco libre LPC** (pixel art) | Ya tiene tipos de cuerpo (incluido musculoso), cabezas (humano, orco, lobo…), orejas élficas y cientos de prendas | Estilo pixel art; licencias CC-BY-SA, GPL u OGA-BY según la pieza: **atribución obligatoria** y, en algunas, compartir las modificaciones con la misma licencia |
+
+**Elegida: opción A**, porque el esqueleto *chibi* del asistente (15.2) no encaja con LPC. Se confirma en un piloto de arte (pendiente 10 de la sección 9).
 
 ### 15.4 Rendimiento
 
@@ -481,7 +557,7 @@ Las piezas del personaje se cargan bajo demanda; solo se descargan las que se us
 | Pensativo | Modo Escribir | Espera en silencio |
 | Sorprendido | Acierto difícil a la primera | Lo celebra |
 | Celebrando | Unidad terminada o récord de racha | Anuncia la recompensa |
-| Animando | 8 p. m. sin haber estudiado | Propone el día mínimo, sin culpa |
+| Animando | 8 p. m. sin haber estudiado | Propone una sesión corta de 10 minutos, sin culpa |
 | Bienvenida | Regreso tras varios días | Propone un plan ligero |
 | Dormido | 5 min sin actividad | Pausa el temporizador |
 | Cansado | Más de 2.5 h seguidas | Sugiere un descanso |
@@ -551,6 +627,8 @@ Que cada idioma suene con **voz nativa y coherente**, y que la app **pese poco**
 
 **Licencia por voz:** el motor Piper es MIT, pero cada voz tiene su propia licencia y algunas son **solo para uso personal no comercial**. Antes de publicar audio, se revisa la ficha de cada voz.
 
+**Candidatas a revisar primero:** Thorsten (alemán), Dmitri y Denis (ruso). Su licencia está **por verificar** en la ficha de cada voz antes de usarlas.
+
 ### 18.4 Peso
 
 - La app base se instala **sin audio**.
@@ -560,16 +638,46 @@ Que cada idioma suene con **voz nativa y coherente**, y que la app **pese poco**
 ### 18.5 Voces de personajes
 
 - Cada personaje tiene una voz fija por idioma, la misma en todas las escenas.
-- Las **voces de la Tienda** son paquetes de audio alternativos: solo se descarga el que se elige.
+- **Las voces no están en la Tienda** (en la v2 eran paquetes alternativos). El asistente usa la voz elegida al inicio (15.2); su tono cambia con el estado, con la misma voz a otra velocidad y entonación.
 
 ### 18.6 Voz propia (opcional)
 
 Grabar la voz del asistente con la voz de la persona, o entrenar un modelo de voz con sus grabaciones. **Solo con voz propia o con consentimiento explícito; nunca clonar voces de terceros.**
 
+**Common Voice:** sus términos prohíben crear sistemas de clonación de voz (ver [`piloto-voz-resultados.md`](piloto-voz-resultados.md), sección 3.7). Además, el proyecto decide **no usar nunca** sus clips para ninguna voz sintética: solo sirven para medir el reconocimiento.
+
 ### 18.7 Control de calidad
 
-- Escuchar una muestra de cada unidad antes de publicarla (idealmente un hablante nativo).
+- Escuchar una muestra de cada unidad antes de publicarla. Un hablante nativo la revisa antes de publicar el idioma (sección 8.3; en la v2 era solo lo ideal).
 - Lista de pronunciaciones especiales: nombres propios y siglas (por ejemplo, HVAC).
+
+### 18.8 Reconocimiento de voz
+
+Resumen del piloto. El detalle y los requisitos completos están en [`piloto-voz-resultados.md`](piloto-voz-resultados.md), sección 8.
+
+- **Motor:** vosk-browser `0.0.8`, con la versión fijada y aislado detrás de `src/lib/speech/`. Riesgo de mantenimiento: no publica una versión desde el 25 dic 2022 (sección 2 del informe).
+- **Modo limitado:** la gramática lleva solo las frases de la pregunta y `[unk]`. **Sin palabras trampa** ([`piloto-voz-trampas.md`](piloto-voz-trampas.md), sección 6).
+- **Un modelo por idioma, bajo pedido** (39 a 44 MB), servido desde la propia GitHub Pages. Los modelos no van en git: el workflow los descarga, verifica su SHA-256 e incluye su licencia.
+- La app guarda el worklet y los scripts para usarse sin conexión. La prueba de modo avión se repite en la app instalada.
+- **Pendiente de medir en la app:** la primera descarga en el celular, el modo avión, el modo limitado en ruso y chino, más dispositivos y más regiones (13.6).
+
+---
+
+## 19. Guarida
+
+- Un cuarto sencillo desde el inicio.
+- Se decora en una cuadrícula: se arrastra en la PC y se toca en el celular.
+- **79 piezas en 9 tipos:** paredes, tapices, pisos, ventanas, mesas con PC, asientos y puf, camas, repisas y decoración.
+- Las piezas se ganan con Verts (sección 14) y forman parte de las 439 de la Tienda. Se construye en la Etapa 7, con la Tienda (sección 10).
+
+---
+
+## 20. Respaldo: exportar e importar
+
+- Aviso de que es una **opción extra**: los datos viven en el dispositivo.
+- Mostrar la fecha de la **última exportación**.
+- Aviso si se importa un **archivo viejo**.
+- Los Verts se importan como libro de movimientos, sin duplicar (sección 14.1).
 
 ---
 
@@ -736,6 +844,8 @@ Mini prueba de 8 preguntas y autoevaluación con las frases "Puedo…" del inici
 
 ## Anexo B · Profesiones (lista para la pregunta "¿Para qué quieres aprender?")
 
+> **Es una referencia.** La lista sirve para todos los países hispanohablantes, aunque parte de una clasificación mexicana; los nombres se ajustan por variante (ver «Otros países», al final). **Los números no cambian:** el perfil los guarda (`src/lib/studyRoutes.ts`).
+
 Basada en la clasificación de carreras del Observatorio Laboral (STPS) y del INEGI. Las carreras con más personas ocupadas en México, según el Observatorio Laboral (segundo trimestre de 2026), son **Administración y gestión de empresas, Derecho y Contabilidad y fiscalización**. Las demás se agrupan por área; el orden exacto por número de ocupados se toma del Observatorio Laboral al construir.
 
 | Área | Profesiones |
@@ -753,3 +863,75 @@ Basada en la clasificación de carreras del Observatorio Laboral (STPS) y del IN
 **Otros propósitos (no profesionales):** Viajes · Estudios · Mudarme a otro país · Cultura y entretenimiento · Pasatiempo · Conocer gente · Otro.
 
 **Otros países:** la lista se reutiliza ajustando nombres de carreras por variante (sección 13); por ejemplo, *Contaduría* (MX) / *Contador Público* (AR, CO) / *Contabilidad* (ES).
+
+---
+
+## Anexo C · Escenas de ruta en inglés
+
+Aprobadas, con historia continua. Escritas (✅): `en-b1-01`, `en-b1-02`, `en-b2-01` y `en-b2-02`.
+
+### B1
+
+| U | Gramática | Ingeniería | Estudios |
+|---|---|---|---|
+| 2 | Presente perfecto | Primer día: el residente te pregunta qué has hecho ✅ `en-b1-02` | Entrevista de admisión ✅ `en-b1-01` |
+| 4 | Pasado continuo | Reporte de incidente sin heridos | Le explicas a tu asesor qué investigabas cuando cambió tu tema |
+| 6 | Condicional 1 | Negocias con un proveedor | Pides una prórroga |
+| 8 | Condicional 2 | Junta de diseño | Seminario |
+| 10 | Pasiva básica | Visita del inspector | Describes tu metodología |
+| 12 | Relativas | Explicas planos a un cliente | Presentas un artículo |
+
+### B2
+
+| U | Gramática | Ingeniería | Estudios |
+|---|---|---|---|
+| 2 | Condicional 3 y mixtos | Junta de obra con Laura Chen ✅ `en-b2-01` | Preguntas del comité de tesis ✅ `en-b2-02` |
+| 4 | Pasiva avanzada | Informe de grietas | Resumes un *abstract* |
+| 6 | Estilo indirecto | Le reportas a tu jefe lo que dijo el cliente | Resumes lo que dijo el revisor |
+| 8 | Causativo | Mandar probar la losa | Certificar documentos |
+| 10 | *Hedging* | Presentas riesgos sin prometer de más | Discutes resultados en un congreso |
+| 12 | *Phrasal verbs* | Llamada informal con el capataz | *Networking* en un congreso |
+
+- A2: unidad "Mi trabajo / mis estudios", ~40 palabras por ruta.
+- Estudios: más lectura; *abstracts* propios en B1–B2, reales de acceso abierto en C1.
+
+---
+
+## Cambios de la v2 a la v3
+
+Fuentes: **Pendientes** = `pendientes-diseno.md` (8 dic 2026, ya integrado). **Piloto** = [`piloto-voz-resultados.md`](piloto-voz-resultados.md). **Trampas** = [`piloto-voz-trampas.md`](piloto-voz-trampas.md). **Etapa 1** = [`etapa-1-perfil-y-planificador.md`](etapa-1-perfil-y-planificador.md) y lo construido en ella. **Decisión 12 dic** = contradicciones resueltas por el usuario al preparar la v3.
+
+| Sección | Qué cambió | De dónde salió |
+|---|---|---|
+| Encabezado | Versión 3 | Esta revisión |
+| Glosario | Nuevos: Ruta, Verts, Guarida y Modo limitado | Pendientes, Piloto |
+| 0 | Principio 1: excepción del nivel C (enlaces externos con respaldo sin conexión) | Decisión 12 dic |
+| 0 | Principios nuevos 6 (cualquier país), 7 (la voz no sale del dispositivo, como meta) y 8 (honestidad en la voz) | Piloto (secciones 7 y 8), Decisión 12 dic |
+| 5.1 | «Nivel 3 y 4» pasan a «modo Hablar y Escribir». En Habla se guarda lo que se entendió mal, no lo que no se entendió. Tarjetas: desde la 3.ª «Otra vez». Errores de `habla` aparte; `[unk]` = «No te oigo» y no se guarda | Glosario, Etapa 1, Piloto (requisito 6) |
+| 7 | Kit de inglés: glosario técnico por ruta, no solo de ingeniería | Decisión 12 dic |
+| 8.2 | Escenas con `order`, `unit` y `route`; pendientes de `accept` y de los términos que el reconocimiento no conoce | Etapa 1, Pendientes, Piloto (3.5) |
+| 8.3 | Revisión nativa obligatoria en todos los idiomas (antes: ideal, solo en ruso y chino) | Spec v3 |
+| 8.4 | Nueva: método para crear escenas, con orden de producción | Spec v3, Decisión 12 dic |
+| 9 | Pendiente 4 marcado como resuelto; nuevos del 5 al 13 (12: app descargable; 13: variantes por forma gramatical) | Spec v3, Trampas, Pendientes, Decisión 12 dic |
+| 10 | Etapas 0 y 1 terminadas; fila «Voz sin internet»; Etapa 7 con Verts y Guarida; Etapa 8 sin paquetes de voz; escenas por tandas y nivel C en paralelo; nota de *code splitting*; fila «Futuro: app descargable (Capacitor o Tauri)» | Pendientes, Piloto, Decisión 12 dic |
+| 11.1 | `{nombre}` ya está hecho | Etapa 1 |
+| 11.4 | La pista profesional pasa a ser el modelo de 14 rutas (1 principal y 1 secundaria opcional); se quita la prioridad por «ocupados en México» | Pendientes, Etapa 1, Decisión 12 dic |
+| 12.1 | Aplica de A1 a B2 | Decisión 12 dic |
+| 12.2 | Fila 4: una palabra o expresión por entrada. Fila 7: 1 escena de ruta cada 2 unidades (antes, 1 por unidad) | Pendientes |
+| 12.6 | Nueva: nivel C | Pendientes, Decisión 12 dic |
+| 13.6 | Nueva: validar el reconocimiento con acentos de varias regiones | Piloto (requisito 10), Trampas (5.1) |
+| 14.1 | «Monedas» pasan a ser Verts con sus cantidades; rachas y unidad terminada como bonos; libro de movimientos; ritmo de 439 piezas (incluye la Guarida); gratis siempre | Pendientes, Decisión 12 dic |
+| 14.2 | Sale «Voces»; entra «Guarida» | Pendientes, Decisión 12 dic |
+| 15.1 | Musculatura en 5 niveles (antes, deslizador de 0 a 100); opciones libres al inicio | Pendientes, Decisión 12 dic |
+| 15.2 | Asistente: humano o criatura, *chibi*, ropa completa, 1 voz de 4 con tono por estado (antes, «diseño propio») | Pendientes, Decisión 12 dic |
+| 15.3 | Opción A elegida, por confirmar en un piloto de arte | Decisión 12 dic |
+| 16.3 | «Animando» propone una sesión de 10 minutos (el día mínimo ya no existe) | Etapa 1, Decisión 12 dic |
+| 18.3 | Candidatas Thorsten, Dmitri y Denis, con licencia por verificar | Spec v3, Decisión 12 dic |
+| 18.5 | Sin voces en la Tienda | Pendientes |
+| 18.6 | Common Voice: sus términos y la decisión del proyecto, por separado | Piloto (3.7), Decisión 12 dic |
+| 18.7 | Revisión nativa antes de publicar (antes, «idealmente») | Spec v3 (8.3) |
+| 18.8 | Nueva: reconocimiento de voz | Piloto, Trampas |
+| 19 | Nueva: Guarida | Pendientes, Decisión 12 dic |
+| 20 | Nueva: Respaldo | Pendientes |
+| Anexo B | Nota: es una referencia y los números no cambian | Decisión 12 dic |
+| Anexo C | Nuevo: escenas de ruta en inglés, con 4 escritas | Pendientes, Decisión 12 dic |
